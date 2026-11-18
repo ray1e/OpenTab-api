@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../../app.js";
+import mongoose from "mongoose";
 import {
   reqAddTabs,
   invalidReqAddTabs,
@@ -7,8 +8,17 @@ import {
   reqCreateItems,
 } from "../../utils/tab.test.data.js";
 import { reqAddDebtor } from "../../utils/debtor.test.data.js";
+import { it } from "node:test";
 
-describe("tab controller", () => {
+let tabId;
+let itemId;
+let itemIds;
+const invalidTabId = "6tedc8ec7e5d472f9b31c67p";
+const invaliditemId = "6tedc8ec7e5d472f9b31c67p";
+const nonExistentTabId = new mongoose.Types.ObjectId();
+const nonExistentItemId = new mongoose.Types.ObjectId();
+
+describe("tab routes", () => {
   describe("create tab", () => {
     it("return 201 and created tab", async () => {
       const res = await request(app)
@@ -16,18 +26,27 @@ describe("tab controller", () => {
         .send(reqAddTabs)
         .set("Content-Type", "application/json");
 
-      const tab = res.body.data[0];
+      const tab = res.body.data;
 
-      expect(tab).toHaveProperty("debtorId");
-      expect(tab).toHaveProperty("dateTaken");
-      expect(tab).toHaveProperty("tabTotal");
-      expect(tab).toHaveProperty("tabPaid");
-      expect(tab).toHaveProperty("items");
-      expect(tab.items[0]).toHaveProperty("itemName");
-      expect(tab.items[0]).toHaveProperty("itemPrice");
-      expect(tab.items[0]).toHaveProperty("itemQuantity");
-      expect(tab.items[0]).toHaveProperty("itemPaid");
-      expect(tab.items[0]).toHaveProperty("_id");
+      expect(tab).toMatchObject({
+        _id: expect.any(String),
+        debtorId: expect.any(String),
+        dateTaken: expect.any(String),
+        tabPaid: expect.any(Boolean),
+        amountDue: expect.toBeGreaterThan(0),
+        totalAmount: expect.toBeGreaterThan(0), //make sure total amount is not zero
+        paidAmount: expect.toBe(0),
+        items: expect.arrayContaining(
+          expect.objectContaining({
+            itemName: expect.any(String),
+            itemPrice: expect.any(Number),
+            itemQuantity: expect.any(Number),
+            itemPaid: expect.any(Boolean),
+            _id: expect.any(String),
+          })
+        ),
+      });
+      expect(res.status).toBe(201);
     });
 
     it("return 400 when tab has invalid data", async () => {
@@ -45,17 +64,28 @@ describe("tab controller", () => {
       await request(app)
         .post("/api/v1/debtors")
         .set("Connection", "close")
-        .send(reqAddDebtor)
+        .send(reqAddDebtor) //totalAmount 30
         .set("Content-Type", "application/json");
-    });
-
-    it("returns 200", async () => {
       const fullResponse = await request(app).get(
         "/api/v1/debtors?include=tabs"
       );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
+      tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
+    });
+
+    it("returns 200", async () => {
       const res = await request(app).patch(`/api/v1/tabs/${tabId}/pay`);
       expect(res.status).toBe(200);
+    });
+
+    it("updates amountDue to zero, calculates correct totalAmount and paidAmount", async () => {
+      const payTabResponse = await request(app).patch(
+        `/api/v1/tabs/${tabId}/pay`
+      );
+      const tab = payTabResponse.body.data;
+
+      expect(tab.amountDue).toBe(0);
+      expect(tab.totalAmount).toBe(30);
+      expect(tab.paidAmount).toBe(30);
     });
   });
 
@@ -64,47 +94,39 @@ describe("tab controller", () => {
       await request(app)
         .post("/api/v1/debtors")
         .set("Connection", "close")
-        .send(reqAddDebtor)
+        .send(reqAddDebtor) // add new debtor
         .set("Content-Type", "application/json");
+
+      const debtorsWithTabsResponse = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      tabId = debtorsWithTabsResponse.body.data.queryResults[0].tabs[0]._id; //get tabId of the first tab
     });
 
     it("return 200 and the updated tab", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
-      const res = await request(app)
+      const tabUpdateResponse = await request(app)
         .patch(`/api/v1/tabs/${tabId}`)
         .send(reqUpdateTab);
-      expect(res.status).toBe(200);
-      expect(res.body.data.tabPaid).toBeTruthy();
-      expect(res.body.data).toEqual(
-        expect.objectContaining({
-          _id: tabId,
-          tabPaid: true,
-        })
-      );
+
+      expect(tabUpdateResponse.status).toBe(200);
+      expect(tabUpdateResponse.body.data).toMatchObject({
+        _id: tabId,
+        tabPaid: true,
+      });
     });
 
     it("return 400 when invalid data type in body is sent", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
       const res = await request(app)
         .patch(`/api/v1/tabs/${tabId}`)
-        .send({ dateTaken: "today" });
+        .send({ dateTaken: "today" }); //invalid data
       expect(res.status).toBe(400);
     });
 
     it("return 400 when trying to overwrite immutable attributes", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
       const res = await request(app)
         .patch(`/api/v1/tabs/${tabId}`)
         .send({ _id: "6acb6912404927495ab19e11" });
+
       expect(res.status).toBe(400);
     });
   });
@@ -116,27 +138,36 @@ describe("tab controller", () => {
         .set("Connection", "close")
         .send(reqAddDebtor)
         .set("Content-Type", "application/json");
-    });
 
-    it(" deletes the tab returns 200 and", async () => {
-      const fullResponse = await request(app).get(
+      const debtorsWithTabsResponse = await request(app).get(
         "/api/v1/debtors?include=tabs"
       );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
+      tabId = debtorsWithTabsResponse.body.data.queryResults[0].tabs[0]._id; //get tabId of the first tab
+    });
+
+    it("returns 200 after deleting a tab succesfully", async () => {
       const res = await request(app).delete(`/api/v1/tabs/${tabId}`);
 
       expect(res.status).toBe(200);
     });
+
+    it("returns 400 when an invalid tabId is provided", async () => {
+      const deleteTabResponse = await request(app).delete(
+        `/api/v1/tabs/${invalidTabId}`
+      );
+
+      expect(deleteTabResponse.status).toBe(400);
+    });
+
+    it("returns 404 when tabId does not exist", async () => {
+      const res = await request(app).delete(`/api/v1/tabs/${nonExistentTabId}`);
+
+      expect(res.status).toBe(404);
+    });
   });
 
   describe("bulk delete tabs", () => {
-    /* beforeEach(async () => {
-      const res = await request(app)
-        .post("/api/v1/tabs")
-        .send(reqAddTabs)
-        .set("Content-Type", "application/json");
-    }); */
-    it("returns 200, number of deleted tabs and deletes the tabs", async () => {
+    it("returns 200 with the deleted count and removes the requested tabs", async () => {
       const createdTabs = await request(app)
         .post("/api/v1/tabs")
         .send(reqAddTabs)
@@ -169,10 +200,10 @@ describe("tab controller", () => {
       expect(res.status).toBe(400);
     });
 
-    it("returns 404 when a tabId does not exist", async () => {
+    it("returns 404 when a valid tabId does not exist", async () => {
       const res = await request(app)
         .post("/api/v1/tabs/bulk-delete")
-        .send({ tabIds: ["68edc8ec7e5d4a2f9b31c670"] })
+        .send({ tabIds: [nonExistentTabId] })
         .set("Content-Type", "application/json");
 
       expect(res.status).toBe(404);
@@ -186,13 +217,14 @@ describe("tab controller", () => {
         .set("Connection", "close")
         .send(reqAddDebtor)
         .set("Content-Type", "application/json");
+
+      const debtorsWithTabsResponse = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      tabId = debtorsWithTabsResponse.body.data.queryResults[0].tabs[0]._id;
     });
 
     it("returns 200 and updated tab with the added items", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items`)
         .send(reqCreateItems);
@@ -204,15 +236,12 @@ describe("tab controller", () => {
           itemName: "Latte",
           itemPrice: 4.5,
           itemQuantity: 1,
+          itemPaid: false,
         })
       );
     });
 
     it("returns 400 when invalid type in items is used", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items`)
         .send({
@@ -227,20 +256,46 @@ describe("tab controller", () => {
       expect(res.status).toBe(400);
     });
 
-    it("returns 404 when tabId does not exist", async () => {
-      const tabId = "68edc8ec7e5d4a2f9b31c670"; //valid but does not exist
+    it("returns 404 when a valid tabId does not exist", async () => {
       const res = await request(app)
-        .post(`/api/v1/tabs/${tabId}/items`)
+        .post(`/api/v1/tabs/${nonExistentTabId}/items`)
         .send(reqCreateItems);
       expect(res.status).toBe(404);
     });
 
-    it("returns 400 when tabId does not exist", async () => {
-      const tabId = "6tedc8ec7e5d472f9b31c67p"; //invalid id
+    it("returns 400 when tabId is invalid", async () => {
       const res = await request(app)
-        .post(`/api/v1/tabs/${tabId}/items`)
+        .post(`/api/v1/tabs/${invalidTabId}/items`)
         .send(reqCreateItems);
       expect(res.status).toBe(400);
+    });
+
+    it("returns 400 when an invalid item field is provided", async () => {
+      const res = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items`)
+        .send({
+          items: [
+            {
+              itemName: "Latte",
+              itemPrice: "20",
+              itemQuantity: 1,
+              itemPaid: expect.any(Boolean), //itemPaid field is not allowed
+            },
+          ],
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      const addItemsResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items`)
+        .send(reqCreateItems);
+      // reqCreateItems is worth Ksh.30
+      const tab = addItemsResponse.body.data;
+
+      expect(tab.amountDue).toBe(60);
+      expect(tab.totalAmount).toBe(60);
+      expect(tab.paidAmount).toBe(0);
     });
   });
 
@@ -251,19 +306,22 @@ describe("tab controller", () => {
         .set("Connection", "close")
         .send(reqAddDebtor)
         .set("Content-Type", "application/json");
-    });
 
-    it("deletes item return 200 and", async () => {
-      const fullResponse = await request(app).get(
+      const debtorsWithTabsResponse = await request(app).get(
         "/api/v1/debtors?include=tabs"
       );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
-      const itemId =
-        fullResponse.body.data.queryResults[0].tabs[0].items[0]._id;
+
+      itemId =
+        debtorsWithTabsResponse.body.data.queryResults[0].tabs[0].items[0]._id;
+      tabId = debtorsWithTabsResponse.body.data.queryResults[0].tabs[0]._id;
+    });
+
+    it("return 200 and delete item", async () => {
+      // delete the first item in the array
       const res = await request(app).delete(
         `/api/v1/tabs/${tabId}/items/${itemId}`
       );
-
+      //get the updated document
       const afterDeleteResponse = await request(app).get(
         "/api/v1/debtors?include=tabs"
       );
@@ -274,60 +332,51 @@ describe("tab controller", () => {
       expect(res.status).toBe(200);
     });
 
-    it("return 404 when tabId does not exist", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = "6ac9ed61f2ab2bb482490437";
-      const itemId =
-        fullResponse.body.data.queryResults[0].tabs[0].items[0]._id;
-      console.log(tabId);
-      console.log(itemId);
+    it("return 404 when valid tabId does not exist", async () => {
       const res = await request(app).delete(
-        `/api/v1/tabs/${tabId}/items/${itemId}`
+        `/api/v1/tabs/${nonExistentTabId}/items/${itemId}`
       );
 
       expect(res.status).toBe(404);
     });
 
     it("return 404 when itemId does not exist", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
-      const itemId = "68edc8ec7e5d4a2f9b31c670";
       const res = await request(app).delete(
-        `/api/v1/tabs/${tabId}/items/${itemId}`
+        `/api/v1/tabs/${tabId}/items/${nonExistentItemId}`
       );
 
       expect(res.status).toBe(404);
     });
 
     it("return 400 when tabId is invalid", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = "68edc8ec7e5d4a2f9b3132670";
-      const itemId =
-        fullResponse.body.data.queryResults[0].tabs[0].items[0]._id;
       const res = await request(app).delete(
-        `/api/v1/tabs/${tabId}/items/${itemId}`
+        `/api/v1/tabs/${invalidTabId}/items/${itemId}`
       );
 
       expect(res.status).toBe(400);
     });
 
     it("return 400 when itemId is invalid", async () => {
-      const fullResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullResponse.body.data.queryResults[0].tabs[0]._id;
-      const itemId = "68edc8ec7e5d4a2f9b31c6703";
       const res = await request(app).delete(
-        `/api/v1/tabs/${tabId}/items/${itemId}`
+        `/api/v1/tabs/${tabId}/items/${invaliditemId}`
       );
 
       expect(res.status).toBe(400);
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      // delete the first item in the array (worth 20 shillings)
+      await request(app).delete(`/api/v1/tabs/${tabId}/items/${itemId}`);
+      //get the updated document
+      const afterDeleteResponse = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      const tab = afterDeleteResponse.body.data.queryResults[0].tabs[0];
+
+      // tab was worth 30 before deleting first item
+      expect(tab.amountDue).toBe(10);
+      expect(tab.totalAmount).toBe(10);
+      expect(tab.paidAmount).toBe(0);
     });
   });
 
@@ -338,13 +387,17 @@ describe("tab controller", () => {
         .set("Connection", "close")
         .send(reqAddDebtor)
         .set("Content-Type", "application/json");
-    });
 
-    it("returns 400 when itemIds array is empty", async () => {
       const fullDebtProfile = await request(app).get(
         "/api/v1/debtors?include=tabs"
       );
-      const tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+      tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+      itemIds = fullDebtProfile.body.data.queryResults[0].tabs[0].items.map(
+        (item) => item._id.toString()
+      );
+    });
+
+    it("returns 400 when itemIds array is empty", async () => {
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/bulk-delete`)
         .send({ itemIds: [] });
@@ -352,23 +405,15 @@ describe("tab controller", () => {
       expect(res.status).toBe(400);
     });
 
-    it("returns 404 when an itemId does not exist", async () => {
-      const fullDebtProfile = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+    it("returns 404 when a valid itemId does not exist", async () => {
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/bulk-delete`)
-        .send({ itemIds: ["68edc8ec7e5d4a2f9b31c670"] });
+        .send({ itemIds: [nonExistentItemId] });
 
       expect(res.status).toBe(404);
     });
 
     it("returns 400 when an itemId is invalid", async () => {
-      const fullDebtProfile = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/bulk-delete`)
         .send({ itemIds: ["invalid-item-id"] });
@@ -378,7 +423,7 @@ describe("tab controller", () => {
 
     it("returns 404 when tabId does not exist", async () => {
       const res = await request(app)
-        .post("/api/v1/tabs/68edc8ec7e5d4a2f9b31c670/items/bulk-delete")
+        .post(`/api/v1/tabs/${nonExistentTabId}/items/bulk-delete`)
         .send({ itemIds: ["68edc8ec7e5d4a2f9b31c670"] });
 
       expect(res.status).toBe(404);
@@ -393,20 +438,341 @@ describe("tab controller", () => {
     });
 
     it("returns 200 and deletes the items", async () => {
-      const fullDebtProfile = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      const tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
-      const itemIds =
-        fullDebtProfile.body.data.queryResults[0].tabs[0].items.map((item) =>
-          item._id.toString()
-        );
-
       const res = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/bulk-delete`)
         .send({ itemIds: itemIds });
 
       expect(res.status).toBe(200);
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      const afterDeleteResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/bulk-delete`)
+        .send({ itemIds: itemIds });
+
+      const tab = afterDeleteResponse.body.data;
+
+      expect(tab.amountDue).toBe(0);
+      expect(tab.totalAmount).toBe(0);
+      expect(tab.paidAmount).toBe(0);
+    });
+  });
+
+  describe("mark item as paid", () => {
+    beforeEach(async () => {
+      await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+
+      const fullDebtProfile = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+      itemId = fullDebtProfile.body.data.queryResults[0].tabs[0].items[0]._id;
+      itemIds = fullDebtProfile.body.data.queryResults[0].tabs[0].items.map(
+        (item) => item._id.toString()
+      );
+    });
+
+    it("returns 400 when itemId is not valid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: ["invalid-item-id"], datePaid: new Date() });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 400 when datePaid is not valid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: 222 });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 400 when datePaid is in the future", async () => {
+      //calculate tomorrows date
+      let tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: tomorrow });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 400 when tabId is invalid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${invalidTabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: new Date() });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 404 when tabId does not exist", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${nonExistentTabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: new Date() });
+
+      expect(markItemPaidResponse.status).toBe(404);
+    });
+
+    it("returns 400 when itemId is invalid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: [invaliditemId], datePaid: new Date() });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 404 when itemId does not exist", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: [nonExistentItemId], datePaid: new Date() });
+
+      expect(markItemPaidResponse.status).toBe(404);
+    });
+
+    it("returns 200 and updates itemPaid to true and inserts valid datePaid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: new Date() });
+
+      const updatedTab = markItemPaidResponse.body.data;
+
+      expect(markItemPaidResponse.status).toBe(200);
+      updatedTab.items.forEach((item) => {
+        expect(item.itemPaid).toBe(true);
+        expect(Number.isNaN(Date.parse(item.datePaid))).toBe(false);
+      });
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/pay`)
+        .send({ itemIds: itemIds, datePaid: new Date() });
+
+      const updatedTab = markItemPaidResponse.body.data;
+      expect(updatedTab.amountDue).toBe(0);
+      expect(updatedTab.totalAmount).toBe(30);
+      expect(updatedTab.paidAmount).toBe(30);
+    });
+  });
+
+  describe("mark item as unpaid", () => {
+    beforeEach(async () => {
+      await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+
+      const fullDebtProfile = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+      itemId = fullDebtProfile.body.data.queryResults[0].tabs[0].items[0]._id;
+      itemIds = fullDebtProfile.body.data.queryResults[0].tabs[0].items.map(
+        (item) => item._id.toString()
+      );
+    });
+
+    it("returns 200 and updates itemPaid to false and dateTaken to null", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/un-pay`)
+        .send({ itemIds: itemIds });
+      const updatedTab = markItemPaidResponse.body.data;
+
+      updatedTab.items.forEach((item) => {
+        expect(item.itemPaid).toBe(false);
+        expect(item.datePaid).toBe(null);
+      });
+      expect(markItemPaidResponse.status).toBe(200);
+    });
+
+    it("returns 400 when tabId is invalid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${invalidTabId}/items/un-pay`)
+        .send({ itemIds: itemIds });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 404 when a valid tabId does not exist", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${nonExistentTabId}/items/un-pay`)
+        .send({ itemIds: itemIds });
+
+      expect(markItemPaidResponse.status).toBe(404);
+    });
+
+    it("returns 400 when itemId is invalid", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/un-pay`)
+        .send({ itemIds: [invaliditemId] });
+
+      expect(markItemPaidResponse.status).toBe(400);
+    });
+
+    it("returns 404 when a valid itemId does not exist", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/un-pay`)
+        .send({ itemIds: [nonExistentItemId] });
+
+      expect(markItemPaidResponse.status).toBe(404);
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      const markItemPaidResponse = await request(app)
+        .post(`/api/v1/tabs/${tabId}/items/un-pay`)
+        .send({ itemIds: itemIds });
+      const updatedTab = markItemPaidResponse.body.data;
+
+      expect(updatedTab.amountDue).toBe(30);
+      expect(updatedTab.totalAmount).toBe(30);
+      expect(updatedTab.paidAmount).toBe(0);
+    });
+  });
+
+  describe("update item details", () => {
+    let itemDetails = {
+      itemName: "Latte",
+      itemPrice: 10,
+      itemQuantity: 1, //total 10
+    };
+
+    beforeEach(async () => {
+      await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+
+      const fullDebtProfile = await request(app).get(
+        "/api/v1/debtors?include=tabs"
+      );
+      tabId = fullDebtProfile.body.data.queryResults[0].tabs[0]._id;
+      itemId = fullDebtProfile.body.data.queryResults[0].tabs[0].items[0]._id;
+      itemIds = fullDebtProfile.body.data.queryResults[0].tabs[0].items.map(
+        (item) => item._id.toString()
+      );
+
+      // reset itemDetails to this object before each test
+      itemDetails = {
+        itemName: "Latte",
+        itemPrice: 10,
+        itemQuantity: 1, //total 10
+      };
+    });
+
+    const updateItem = async (tabId, itemId, itemDetails) => {
+      const updateItemResponse = await request(app)
+        .patch(`/api/v1/tabs/${tabId}/items/${itemId}`)
+        .send(itemDetails);
+
+      if (updateItemResponse.status !== 200) {
+        return { updateItemResponse };
+      }
+
+      const updatedTab = updateItemResponse.body.data;
+      const updatedItem = updatedTab.items.find((item) => item._id === itemId);
+
+      return { updateItemResponse, updatedTab, updatedItem };
+    };
+
+    it("returns 200 and updates the specified fields", async () => {
+      const { updateItemResponse, updatedItem } = await updateItem(
+        tabId,
+        itemId,
+        itemDetails
+      );
+
+      expect(updatedItem.itemName).toBe("Latte");
+      expect(updatedItem.itemPrice).toBe(10);
+      expect(updatedItem.itemQuantity).toBe(1);
+      expect(updateItemResponse.status).toBe(200);
+    });
+
+    it("returns 400 if an invalid field is provided", async () => {
+      itemDetails = {
+        itemName: "Latte",
+        itemPrice: 10,
+        itemQuantity: 1, //total 10
+        itemPaid: true,
+      };
+      const { updateItemResponse } = await updateItem(
+        tabId,
+        itemId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(400);
+    });
+
+    it("returns 400 if an invalid field type is provided", async () => {
+      itemDetails = {
+        itemName: "Latte",
+        itemPrice: "latte",
+        itemQuantity: 1, //total 10
+      };
+      const { updateItemResponse } = await updateItem(
+        tabId,
+        itemId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(400);
+    });
+
+    it("returns 404 if a valid tabId does not exist", async () => {
+      const { updateItemResponse } = await updateItem(
+        nonExistentTabId,
+        itemId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(404);
+    });
+
+    it("returns 400 if an invalid tabId is provided", async () => {
+      const { updateItemResponse } = await updateItem(
+        invalidTabId,
+        itemId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(400);
+    });
+
+    it("returns 404 if a valid itemId does not exist", async () => {
+      const { updateItemResponse } = await updateItem(
+        tabId,
+        nonExistentTabId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(404);
+    });
+
+    it("returns 400 if an invalid itemId does not exist", async () => {
+      const { updateItemResponse } = await updateItem(
+        tabId,
+        invaliditemId,
+        itemDetails
+      );
+
+      expect(updateItemResponse.status).toBe(400);
+    });
+
+    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+      const { updatedTab } = await updateItem(tabId, itemId, itemDetails);
+
+      expect(updatedTab.amountDue).toBe(20);
+      expect(updatedTab.totalAmount).toBe(20);
+      expect(updatedTab.paidAmount).toBe(0);
     });
   });
 });
