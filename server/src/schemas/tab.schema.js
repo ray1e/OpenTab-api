@@ -9,17 +9,18 @@ const items = z.object({
   itemQuantity: z
     .number()
     .min(1, { message: "Item quantity must be at least 1" }),
-  itemPaid: z.boolean().optional(),
+  //itemPaid: z.boolean().optional(),
 });
 
 const debtorIdSchema = z
   .string()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), {
     message: "Invalid MongoDB ObjectId",
-  });
+  })
+  .transform((val) => new mongoose.Types.ObjectId(val));
 
 // update items
-export const updateItemsBodyschema = items
+export const updateItemsBodySchema = items
   .partial()
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
@@ -30,12 +31,6 @@ export const updateItemsBodyschema = items
 export const addItemsBodySchema = z.object({
   items: z.array(items.strict()).min(1, "At least one item is required"),
 });
-
-export const updateItemsBodySchema = items
-  .partial()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: "item must have at least one field",
-  });
 
 //schema for tabId
 export const tabIdParamsSchema = z.object({
