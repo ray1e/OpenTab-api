@@ -23,7 +23,7 @@ import {
   addItemsBodySchema,
   itemIdsArraySchema,
   markItemsPaidBodySchema,
-  updateItemsBodyschema,
+  updateItemsBodySchema,
 } from "../schemas/tab.schema.js";
 
 const tabsRouter = Router();
@@ -66,14 +66,14 @@ tabsRouter.post(
   addItems
 );
 
-//remove one item
+//delete one item
 tabsRouter.delete(
   "/:tabId/items/:itemId",
   validate({ params: tabItemParamsSchema }),
   deleteItem
 );
 
-//remove multiple items
+//delete multiple items
 tabsRouter.post(
   "/:tabId/items/bulk-delete",
   validate({ body: itemIdsArraySchema, params: tabIdParamsSchema }),
@@ -97,10 +97,13 @@ tabsRouter.post(
 //update item details
 tabsRouter.patch(
   "/:tabId/items/:itemId",
-  validate({ params: tabItemParamsSchema, body: updateItemsBodyschema }),
+  validate({ params: tabItemParamsSchema, body: updateItemsBodySchema }),
   updateItem
 );
 
+// count active tabs
 tabsRouter.get("/unpaid-debts", countActiveTabs)
+
+// add route to change datePaid
 
 export default tabsRouter;
