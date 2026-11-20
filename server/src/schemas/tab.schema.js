@@ -9,7 +9,6 @@ const items = z.object({
   itemQuantity: z
     .number()
     .min(1, { message: "Item quantity must be at least 1" }),
-  //itemPaid: z.boolean().optional(),
 });
 
 const debtorIdSchema = z
@@ -49,7 +48,6 @@ export const tabParamsSchema = z.object({
 
 // For creating new tab where all fields are required
 export const tabBodySchema = z.object({
-  tabPaid: z.boolean().optional(),
   dateTaken: z.iso
     .datetime({ error: "Date taken is required" })
     .max(new Date()),
