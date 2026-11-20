@@ -1,3 +1,6 @@
+process.env.MONGOMS_SYSTEM_BINARY =
+  "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe";
+
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 
