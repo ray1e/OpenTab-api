@@ -8,7 +8,6 @@ import {
   reqCreateItems,
 } from "../../utils/tab.test.data.js";
 import { reqAddDebtor } from "../../utils/debtor.test.data.js";
-import { it } from "node:test";
 
 let tabId;
 let itemId;
@@ -26,16 +25,14 @@ describe("tab routes", () => {
         .send(reqAddTabs)
         .set("Content-Type", "application/json");
 
-      const tab = res.body.data;
+      const tab = res.body.data[0];
 
       expect(tab).toMatchObject({
         _id: expect.any(String),
         debtorId: expect.any(String),
         dateTaken: expect.any(String),
         tabPaid: expect.any(Boolean),
-        amountDue: expect.toBeGreaterThan(0),
-        totalAmount: expect.toBeGreaterThan(0), //make sure total amount is not zero
-        paidAmount: expect.toBe(0),
+        paidAmount: 0,
         items: expect.arrayContaining(
           expect.objectContaining({
             itemName: expect.any(String),
@@ -46,6 +43,8 @@ describe("tab routes", () => {
           })
         ),
       });
+      expect(tab.amountDue).toBeGreaterThan(0);
+      expect(tab.totalAmount).toBeGreaterThan(0);
       expect(res.status).toBe(201);
     });
 
