@@ -9,7 +9,6 @@ const tabSchema = new Schema(
       index: true,
     },
     dateTaken: { type: Date, required: true },
-    tabTotal: { type: Number, default: 0 },
     tabPaid: { type: Boolean, required: true, default: false },
     datePaid: { type: Date },
     items: [
