@@ -15,7 +15,7 @@ import {
 } from "../controllers/tab.controller.js";
 import { validate } from "../middlewares/validation.middleware.js";
 import {
-  tabsBodySchema,
+  tabBodySchema,
   tabUpdateBodySchema,
   tabIdParamsSchema,
   tabItemParamsSchema,
@@ -24,12 +24,13 @@ import {
   itemIdsArraySchema,
   markItemsPaidBodySchema,
   updateItemsBodySchema,
+  tabForExistingDebtSchema
 } from "../schemas/tab.schema.js";
 
 const tabsRouter = Router();
 
 // add a tab
-tabsRouter.post("/", validate({ body: tabsBodySchema }), addNewTab);
+tabsRouter.post("/", validate({ body: tabForExistingDebtSchema }), addNewTab);
 
 //mark a tab as paid
 tabsRouter.patch(
