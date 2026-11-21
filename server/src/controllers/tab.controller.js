@@ -15,13 +15,13 @@ import {
 
 export const addNewTab = async (req, res, next) => {
   try {
-    const { tabs } = req.body;
+    const tab = req.body;
 
-    const createdTabs = await addNewTabService(tabs);
+    const createdTabs = await addNewTabService(tab);
     res.status(201).json({
       success: true,
       message: "Tab(s) created successfully",
-      data: createdTabs,
+      data: createdTabs, //return only the created tab
     });
   } catch (error) {
     next(error);
