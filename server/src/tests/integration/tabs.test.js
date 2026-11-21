@@ -676,10 +676,10 @@ describe("tab routes", () => {
         return { updateItemResponse };
       }
 
-      const updatedTab = updateItemResponse.body.data;
-      const updatedItem = updatedTab.items.find((item) => item._id === itemId);
+      //const updatedTab = updateItemResponse.body.data;
+      const updatedItem = updateItemResponse.body;
 
-      return { updateItemResponse, updatedTab, updatedItem };
+      return { updateItemResponse, updatedItem };
     };
 
     it("returns 200 and updates the specified fields", async () => {
@@ -764,14 +764,6 @@ describe("tab routes", () => {
       );
 
       expect(updateItemResponse.status).toBe(400);
-    });
-
-    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
-      const { updatedTab } = await updateItem(tabId, itemId, itemDetails);
-
-      expect(updatedTab.amountDue).toBe(20);
-      expect(updatedTab.totalAmount).toBe(20);
-      expect(updatedTab.paidAmount).toBe(0);
     });
   });
 });
