@@ -1,15 +1,15 @@
 import Tab from "../models/tab.model.js";
 import mongoose from "mongoose";
-import { calculateTabTotalStorage } from "../pipelines/tab.pipelines.js";
+import { calculateTabTotalsFromItems } from "../utils/calculateTabTotals.js";
 
-export const addNewTab = async (tabs) => {
-  if (!Array.isArray(tabs)) {
-    const error = new Error("Validation failed");
-    error.statusCode = 400;
-    throw error;
-  }
-  const createdTabs = await Tab.create(tabs);
-  return createdTabs;
+export const addNewTab = async (tab) => {
+  console.log("tabs", { ...tab });
+  const createdTab = (await Tab.create(tab)).toObject();
+
+  const { totalAmount, paidAmount, amountDue } =
+    calculateTabTotalsFromItems(tab);
+
+  return { ...createdTab, totalAmount, paidAmount, amountDue };
 };
 
 export const updateTab = async (tabId, body) => {
@@ -30,7 +30,7 @@ export const updateTab = async (tabId, body) => {
 export const deactivateTab = async (tabId) => {
   const tabDeactivated = await Tab.findByIdAndUpdate(
     { _id: tabId },
-    { tabActive: "false" },
+    { tabPaid: "false" },
     { returnDocument: "after", runValidators: "true" }
   );
   if (!tabDeactivated) {
@@ -81,28 +81,33 @@ export const addItems = async (tabId, items) => {
           throw error;
         }
 
+        const itemsToAdd = items.map((item) => ({
+          ...item,
+          _id: new mongoose.Types.ObjectId(),
+          //itemPaid: item.itemPaid ?? false,
+        }));
+        console.log("itemsToAdd", itemsToAdd);
+
         const updatedTab = await Tab.findByIdAndUpdate(
           tabId,
-          [
-            //stage 1: add item to items array
-            {
-              $set: {
-                items: {
-                  $concatArrays: [{ $ifNull: ["$items", []] }, items],
-                },
-              },
-            },
-            //stage 2: calculate tabTotal
-            calculateTabTotalStorage,
-          ],
-          { returnDocument: "after", session, updatePipeline: true }
-        );
+
+          {
+            $push: { items: { $each: itemsToAdd } },
+          },
+
+          { returnDocument: "after", session }
+        ).lean();
+
         if (!updatedTab) {
           const error = new Error("Error adding Items");
           error.statusCode = 404;
           throw error;
         }
-        return updatedTab;
+        console.log("updatedTab", updatedTab);
+        const { totalAmount, paidAmount, amountDue } =
+          calculateTabTotalsFromItems(updatedTab);
+        console.log({ ...updatedTab, totalAmount, paidAmount, amountDue });
+        return { ...updatedTab, totalAmount, paidAmount, amountDue };
       },
       {
         readPreference: "primary",
@@ -119,15 +124,23 @@ export const addItems = async (tabId, items) => {
 export const deleteItem = async (tabId, itemId) => {
   const updatedTab = await Tab.findOneAndUpdate(
     { _id: tabId, "items._id": itemId },
-    { $pull: { items: { _id: itemId } } },
+
+    {
+      $pull: { items: { _id: itemId } },
+    },
+
     { returnDocument: "after" }
-  );
+  ).lean();
+
+  //deletes a tab that has no items
   if (updatedTab) {
+    const { totalAmount, paidAmount, amountDue } =
+      calculateTabTotalsFromItems(updatedTab);
     const isTabEmpty = updatedTab.items.length === 0 && true;
     if (isTabEmpty) {
       await Tab.findByIdAndDelete(tabId);
     }
-    return updatedTab;
+    return { ...updatedTab, totalAmount, paidAmount, amountDue };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -147,10 +160,17 @@ export const deleteManyItems = async (tabId, itemIds) => {
     { _id: tabId, "items._id": { $all: itemIds } },
     { $pull: { items: { _id: { $in: itemIds } } } },
     { returnDocument: "after" }
-  );
+  ).lean();
 
   if (updatedTab) {
-    return updatedTab;
+    const { totalAmount, paidAmount, amountDue } =
+      calculateTabTotalsFromItems(updatedTab);
+
+    const isTabEmpty = updatedTab.items.length === 0 && true;
+    if (isTabEmpty) {
+      await Tab.findByIdAndDelete(tabId);
+    }
+    return { ...updatedTab, totalAmount, paidAmount, amountDue };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -165,6 +185,7 @@ export const payItems = async (tabId, itemIds, datePaid) => {
   const updatedTab = await Tab.findOneAndUpdate(
     {
       _id: tabId,
+      // checks if all ids in itemIds are part of the tab
       "items._id": { $all: itemIds },
     },
     {
@@ -174,18 +195,15 @@ export const payItems = async (tabId, itemIds, datePaid) => {
       },
     },
     {
-      arrayFilters: [
-        {
-          "item._id": { $in: itemIds },
-          "item.itemPaid": { $ne: true },
-        },
-      ],
       returnDocument: "after",
+      arrayFilters: [{ "item._id": { $in: itemIds } }],
     }
-  );
+  ).lean();
 
   if (updatedTab) {
-    return updatedTab;
+    const { totalAmount, paidAmount, amountDue } =
+      calculateTabTotalsFromItems(updatedTab);
+    return { ...updatedTab, totalAmount, paidAmount, amountDue };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -206,22 +224,19 @@ export const unpayItems = async (tabId, itemIds) => {
     {
       $set: {
         "items.$[item].itemPaid": false,
+        "items.$[item].datePaid": null,
       },
-      $unset: { "items.$[item].datePaid": "" },
     },
     {
-      arrayFilters: [
-        {
-          "item._id": { $in: itemIds },
-          "item.itemPaid": { $ne: false },
-        },
-      ],
       returnDocument: "after",
+      arrayFilters: [{ "item._id": { $in: itemIds } }],
     }
-  );
+  ).lean();
 
   if (updatedTab) {
-    return updatedTab;
+    const { totalAmount, paidAmount, amountDue } =
+      calculateTabTotalsFromItems(updatedTab);
+    return { ...updatedTab, totalAmount, paidAmount, amountDue };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -238,16 +253,24 @@ export const updateItem = async (tabId, itemId, body) => {
   for (const [key, value] of Object.entries(body)) {
     updateFields[`items.$.${key}`] = value;
   }
+  console.log(updateFields);
+  console.log(body);
 
   const updatedTab = await Tab.findOneAndUpdate(
     { _id: tabId, "items._id": itemId },
-    { $set: updateFields },
+    {
+      $set: {
+        ...updateFields,
+      },
+    },
     { returnDocument: "after" }
-  );
+  ).lean();
+
   if (updatedTab) {
-    const updatedItem = updatedTab.items.filter(
-      (item) => item._id.toString() === itemId
+    const updatedItem = updatedTab.items.find(
+      (item) => item._id.toString() === itemId.toString()
     );
+    console.log(updatedItem);
     return updatedItem;
   }
   const tabExists = Tab.exists({ _id: tabId });
@@ -259,4 +282,4 @@ export const updateItem = async (tabId, itemId, body) => {
 export const countActiveTabs = async () => {
   const activeTabsCount = await Tab.countDocuments({ tabPaid: false });
   return activeTabsCount;
-}
+};
