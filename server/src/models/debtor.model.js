@@ -12,14 +12,17 @@ const debtorSchema = new Schema(
     debtorTotalAmount: {
       type: Number,
       required: [true, "debtor's total amount is required"],
+      default: 0,
     },
     debtorPaidAmount: {
       type: Number,
       required: [true, "debtor's paid amount is required"],
+      default: 0,
     },
     debtorAmountDue: {
       type: Number,
       required: [true, "debtor's amount due is required"],
+      default: 0,
     },
   },
   { timestamps: true }
