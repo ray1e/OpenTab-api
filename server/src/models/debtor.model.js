@@ -9,6 +9,18 @@ const debtorSchema = new Schema(
       minLength: [2, "customer name has to be at least 2 characters"],
       maxLength: [50, "customer name has to be less than characters"],
     },
+    debtorTotalAmount: {
+      type: Number,
+      required: [true, "debtor's total amount is required"],
+    },
+    debtorPaidAmount: {
+      type: Number,
+      required: [true, "debtor's paid amount is required"],
+    },
+    debtorAmountDue: {
+      type: Number,
+      required: [true, "debtor's amount due is required"],
+    },
   },
   { timestamps: true }
 );
