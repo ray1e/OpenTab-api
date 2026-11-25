@@ -1,15 +1,21 @@
 import Tab from "../models/tab.model.js";
 import mongoose from "mongoose";
-import { calculateTabTotalsFromItems } from "../utils/calculateTabTotals.js";
+import { calculateTotalsFromItems } from "../utils/calculateTabTotals.js";
 
 export const addNewTab = async (tab) => {
   console.log("tabs", { ...tab });
   const createdTab = (await Tab.create(tab)).toObject();
 
-  const { totalAmount, paidAmount, amountDue } =
-    calculateTabTotalsFromItems(tab);
+  const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
+    tab.items
+  );
 
-  return { ...createdTab, totalAmount, paidAmount, amountDue };
+  return {
+    ...createdTab,
+    tabTotalAmount: totalAmount,
+    tabPaidAmount: paidAmount,
+    tabAmountDue: amountDue,
+  };
 };
 
 export const updateTab = async (tabId, body) => {
@@ -86,7 +92,6 @@ export const addItems = async (tabId, items) => {
           _id: new mongoose.Types.ObjectId(),
           //itemPaid: item.itemPaid ?? false,
         }));
-        console.log("itemsToAdd", itemsToAdd);
 
         const updatedTab = await Tab.findByIdAndUpdate(
           tabId,
@@ -103,11 +108,16 @@ export const addItems = async (tabId, items) => {
           error.statusCode = 404;
           throw error;
         }
-        console.log("updatedTab", updatedTab);
+
         const { totalAmount, paidAmount, amountDue } =
-          calculateTabTotalsFromItems(updatedTab);
-        console.log({ ...updatedTab, totalAmount, paidAmount, amountDue });
-        return { ...updatedTab, totalAmount, paidAmount, amountDue };
+          calculateTotalsFromItems(updatedTab.items);
+
+        return {
+          ...updatedTab,
+          tabTotalAmount: totalAmount,
+          tabPaidAmount: paidAmount,
+          tabAmountDue: amountDue,
+        };
       },
       {
         readPreference: "primary",
@@ -135,12 +145,17 @@ export const deleteItem = async (tabId, itemId) => {
   //deletes a tab that has no items
   if (updatedTab) {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(updatedTab);
+      calculateTotalsFromItems(updatedTab.items);
     const isTabEmpty = updatedTab.items.length === 0 && true;
     if (isTabEmpty) {
       await Tab.findByIdAndDelete(tabId);
     }
-    return { ...updatedTab, totalAmount, paidAmount, amountDue };
+    return {
+      ...updatedTab,
+      tabTotalAmount: totalAmount,
+      tabPaidAmount: paidAmount,
+      tabAmountDue: amountDue,
+    };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -164,13 +179,18 @@ export const deleteManyItems = async (tabId, itemIds) => {
 
   if (updatedTab) {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(updatedTab);
+      calculateTotalsFromItems(updatedTab.items);
 
     const isTabEmpty = updatedTab.items.length === 0 && true;
     if (isTabEmpty) {
       await Tab.findByIdAndDelete(tabId);
     }
-    return { ...updatedTab, totalAmount, paidAmount, amountDue };
+    return {
+      ...updatedTab,
+      tabTotalAmount: totalAmount,
+      tabPaidAmount: paidAmount,
+      tabAmountDue: amountDue,
+    };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -202,8 +222,13 @@ export const payItems = async (tabId, itemIds, datePaid) => {
 
   if (updatedTab) {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(updatedTab);
-    return { ...updatedTab, totalAmount, paidAmount, amountDue };
+      calculateTotalsFromItems(updatedTab.items);
+    return {
+      ...updatedTab,
+      tabTotalAmount: totalAmount,
+      tabPaidAmount: paidAmount,
+      tabAmountDue: amountDue,
+    };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });
@@ -235,8 +260,13 @@ export const unpayItems = async (tabId, itemIds) => {
 
   if (updatedTab) {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(updatedTab);
-    return { ...updatedTab, totalAmount, paidAmount, amountDue };
+      calculateTotalsFromItems(updatedTab.items);
+    return {
+      ...updatedTab,
+      tabTotalAmount: totalAmount,
+      tabPaidAmount: paidAmount,
+      tabAmountDue: amountDue,
+    };
   }
 
   const tabExists = await Tab.exists({ _id: tabId });

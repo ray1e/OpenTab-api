@@ -32,7 +32,7 @@ describe("tab routes", () => {
         debtorId: expect.any(String),
         dateTaken: expect.any(String),
         tabPaid: expect.any(Boolean),
-        paidAmount: 0,
+        tabPaidAmount: 0,
         items: expect.arrayContaining(
           expect.objectContaining({
             itemName: expect.any(String),
@@ -43,8 +43,8 @@ describe("tab routes", () => {
           })
         ),
       });
-      expect(tab.amountDue).toBeGreaterThan(0);
-      expect(tab.totalAmount).toBeGreaterThan(0);
+      expect(tab.tabAmountDue).toBeGreaterThan(0);
+      expect(tab.tabTotalAmount).toBeGreaterThan(0);
       expect(res.status).toBe(201);
     });
 
@@ -82,9 +82,9 @@ describe("tab routes", () => {
       );
       const tab = payTabResponse.body.data;
 
-      expect(tab.amountDue).toBe(0);
-      expect(tab.totalAmount).toBe(30);
-      expect(tab.paidAmount).toBe(30);
+      expect(tab.tabAmountDue).toBe(0);
+      expect(tab.tabTotalAmount).toBe(30);
+      expect(tab.tabPaidAmount).toBe(30);
     });
   });
 
@@ -292,9 +292,9 @@ describe("tab routes", () => {
       // reqCreateItems is worth Ksh.30
       const tab = addItemsResponse.body.data;
 
-      expect(tab.amountDue).toBe(60);
-      expect(tab.totalAmount).toBe(60);
-      expect(tab.paidAmount).toBe(0);
+      expect(tab.tabAmountDue).toBe(60);
+      expect(tab.tabTotalAmount).toBe(60);
+      expect(tab.tabPaidAmount).toBe(0);
     });
   });
 
@@ -373,9 +373,9 @@ describe("tab routes", () => {
       const tab = afterDeleteResponse.body.data.queryResults[0].tabs[0];
 
       // tab was worth 30 before deleting first item
-      expect(tab.amountDue).toBe(10);
-      expect(tab.totalAmount).toBe(10);
-      expect(tab.paidAmount).toBe(0);
+      expect(tab.tabAmountDue).toBe(10);
+      expect(tab.tabTotalAmount).toBe(10);
+      expect(tab.tabPaidAmount).toBe(0);
     });
   });
 
@@ -451,9 +451,9 @@ describe("tab routes", () => {
 
       const tab = afterDeleteResponse.body.data;
 
-      expect(tab.amountDue).toBe(0);
-      expect(tab.totalAmount).toBe(0);
-      expect(tab.paidAmount).toBe(0);
+      expect(tab.tabAmountDue).toBe(0);
+      expect(tab.tabTotalAmount).toBe(0);
+      expect(tab.tabPaidAmount).toBe(0);
     });
   });
 
@@ -555,9 +555,9 @@ describe("tab routes", () => {
         .send({ itemIds: itemIds, datePaid: new Date() });
 
       const updatedTab = markItemPaidResponse.body.data;
-      expect(updatedTab.amountDue).toBe(0);
-      expect(updatedTab.totalAmount).toBe(30);
-      expect(updatedTab.paidAmount).toBe(30);
+      expect(updatedTab.tabAmountDue).toBe(0);
+      expect(updatedTab.tabTotalAmount).toBe(30);
+      expect(updatedTab.tabPaidAmount).toBe(30);
     });
   });
 
@@ -630,9 +630,9 @@ describe("tab routes", () => {
         .send({ itemIds: itemIds });
       const updatedTab = markItemPaidResponse.body.data;
 
-      expect(updatedTab.amountDue).toBe(30);
-      expect(updatedTab.totalAmount).toBe(30);
-      expect(updatedTab.paidAmount).toBe(0);
+      expect(updatedTab.tabAmountDue).toBe(30);
+      expect(updatedTab.tabTotalAmount).toBe(30);
+      expect(updatedTab.tabPaidAmount).toBe(0);
     });
   });
 

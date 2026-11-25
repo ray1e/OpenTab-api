@@ -1,4 +1,4 @@
-import { calculateTabTotalsFromItems } from "../../utils/calculateTabTotals.js";
+import { calculateTotalsFromItems } from "../../utils/calculateTabTotals.js";
 
 const mixedPaidTab = {
   _id: "6acb87c6c57c0d164b772b12",
@@ -75,28 +75,18 @@ const itemsEmptyTab = {
   createdAt: "2026-10-11T12:57:42.799Z",
   updatedAt: "2026-11-16T08:08:42.873Z",
 };
-describe("calculateTabTotalsFromItems", () => {
-  it("throws when tab is missing", () => {
+describe("calculateTotalsFromItems", () => {
+  it("throws when passed a tab object instead of its items array", () => {
     function calculateTabTotals() {
-      calculateTabTotalsFromItems();
+      calculateTotalsFromItems({ items: [] });
     }
 
-    expect(calculateTabTotals).toThrow(new Error("Tab is required"));
-  });
-
-  it("throws when items is not an array", () => {
-    function calculateTabtotals() {
-      calculateTabTotalsFromItems({ items: "not an array" });
-    }
-
-    expect(calculateTabtotals).toThrow(
-      new Error("Items in tab should be an array")
-    );
+    expect(calculateTabTotals).toThrow(new Error("Items should be an array"));
   });
 
   it("returns zero totals for an empty items array", () => {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(itemsEmptyTab);
+      calculateTotalsFromItems(itemsEmptyTab.items);
 
     expect(totalAmount).toBe(0);
     expect(paidAmount).toBe(0);
@@ -105,7 +95,7 @@ describe("calculateTabTotalsFromItems", () => {
 
   it("calculates totals for an entirely paid tab", () => {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(fullyPaidTab);
+      calculateTotalsFromItems(fullyPaidTab.items);
 
     expect(totalAmount).toBe(300);
     expect(amountDue).toBe(0);
@@ -114,9 +104,14 @@ describe("calculateTabTotalsFromItems", () => {
 
   it("calculates totals for a mixed paid/unpaid tab", () => {
     const { totalAmount, paidAmount, amountDue } =
-      calculateTabTotalsFromItems(mixedPaidTab);
+      calculateTotalsFromItems(mixedPaidTab.items);
     expect(totalAmount).toBe(300);
     expect(amountDue).toBe(200);
     expect(paidAmount).toBe(100);
+    expect(calculateTotalsFromItems(mixedPaidTab.items)).toEqual({
+      totalAmount: 300,
+      paidAmount: 100,
+      amountDue: 200,
+    });
   });
 });
