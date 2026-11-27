@@ -1,9 +1,16 @@
 import mongoose from "mongoose";
 import Debtor from "../models/debtor.model.js";
 import Tab from "../models/tab.model.js";
+import { calculateTotalsFromItems } from "../utils/calculateTabTotals.js";
 
 export const addDebtor = async (debtorData) => {
   const { name, dateTaken, items } = debtorData;
+
+  const {
+    amountDue: debtorAmountDue,
+    paidAmount: debtorPaidAmount,
+    totalAmount: debtorTotalAmount,
+  } = calculateTotalsFromItems(items);
 
   // create session, return an instance of ClientSession which on the mongodb server,
   // tracks all operations under this session as a single transaction
@@ -19,9 +26,12 @@ export const addDebtor = async (debtorData) => {
     //start a transaction
     const transactionResults = await session.withTransaction(async () => {
       // add debtor profile i.e name to Debtors collection
-      const [debtorProfile] = await Debtor.create([{ name }], { session });
+      const [debtor] = await Debtor.create(
+        [{ name, debtorTotalAmount, debtorPaidAmount, debtorAmountDue }],
+        { session }
+      );
 
-      if (!debtorProfile) {
+      if (!debtor) {
         await session.abortTransaction();
         const error = new Error("Debtor profile creation failed");
         error.statusCode = 500;
@@ -34,12 +44,12 @@ export const addDebtor = async (debtorData) => {
           {
             dateTaken,
             items,
-            debtorId: debtorProfile._id,
+            debtorId: debtor._id,
           },
         ],
         { session }
       );
-      const createdProfileAndTab = { debtor: debtorProfile, tabs };
+      const createdProfileAndTab = { debtor, tabs };
       return createdProfileAndTab;
     }, transactionOptions);
     return transactionResults;
@@ -59,12 +69,12 @@ export const getOneDebtProfile = async (debtorId) => {
 
   try {
     const transactionResults = await session.withTransaction(async () => {
-      const debtorProfile = await Debtor.findById(debtorId)
+      const debtor = await Debtor.findById(debtorId)
         .session(session)
         .select("-__v")
         .lean();
 
-      if (!debtorProfile) {
+      if (!debtor) {
         const error = new Error("Debtor profile not found");
         error.statusCode = 404;
         throw error;
@@ -74,7 +84,7 @@ export const getOneDebtProfile = async (debtorId) => {
         .select("-__v")
         .lean()
         .session(session);
-      return { debtorProfile, tabs };
+      return { debtor, tabs };
     }, transactionOptions);
     return transactionResults;
   } finally {
@@ -122,7 +132,7 @@ export const getAllDebtProfiles = async (query) => {
           },
           // sort the debts in descending order starting with the debt with most recent added tab
           { $sort: { latestTabDate: -1, _id: 1 } },
-          //facet executes parallel pipelines, in this case it 
+          //facet executes parallel pipelines, in this case it
           //counts documents while doing pagination at the same time
           {
             $facet: {
@@ -150,4 +160,32 @@ export const getAllDebtProfiles = async (query) => {
   const hasNextPage = availablePages > page;
 
   return { debtorProfiles, hasNextPage, totalDocuments, availablePages };
+};
+
+export const updateDebtorTotals = async ({
+  debtorId,
+  totalAmountDelta,
+  paidAmountDelta,
+  amountDueDelta,
+}) => {
+  const session = await mongoose.startSession();
+  const transactionOptions = {
+    ReadPreference: "primary",
+    ReadConcern: { level: "local" },
+    WriteConcern: { w: "majority" },
+  };
+
+  await session.withTransaction(async () => {
+    await Debtor.findByIdAndUpdate(
+      { _id: debtorId },
+      {
+        $inc: {
+          debtorTotalAmount: totalAmountDelta,
+          debtorPaidAmount: paidAmountDelta,
+          debtorAmountDue: amountDueDelta,
+        },
+      },
+      { session }
+    );
+  }, transactionOptions);
 };
