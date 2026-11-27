@@ -1,8 +1,9 @@
 import request from "supertest";
 import app from "../../app.js";
 import { reqAddDebtor, resAddDebtor } from "../../utils/debtor.test.data.js";
+import { updateDebtorTotals } from "../../services/debtor.services.js";
 
-describe("debtor controller", () => {
+describe("debtor routes", () => {
   describe("create debtor", () => {
     it("returns 201 and created debt profile", async () => {
       const res = await request(app)
@@ -10,7 +11,7 @@ describe("debtor controller", () => {
         .set("Connection", "close")
         .send(reqAddDebtor)
         .set("Content-Type", "application/json");
-      //console.dir({ status: res.status, body: res.body }, { depth: null });
+
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject(resAddDebtor);
     });
@@ -174,6 +175,68 @@ describe("debtor controller", () => {
         `/api/v1/debtors/${debtorId}/debt-profile`
       );
       expect(res.status).toBe(400);
+    });
+  });
+});
+
+describe("debtor services", () => {
+  describe("update debtor totals", () => {
+    let debtorId;
+
+    beforeEach(async () => {
+      const createDebtorResponse = await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+
+      debtorId = createDebtorResponse.body.data.debtor._id;
+    });
+    //added debtor has totalAmount=30, paidAmount=0, amountDue=30
+
+    it("calculates and updates the totals when change is positive", async () => {
+      const totalAmountDelta = 10;
+      const paidAmountDelta = 0;
+      const amountDueDelta = 5;
+
+      await updateDebtorTotals({
+        debtorId,
+        totalAmountDelta,
+        paidAmountDelta,
+        amountDueDelta,
+      });
+
+      const getDebtorProfileResponse = await request(app).get(
+        `/api/v1/debtors/${debtorId}/debt-profile`
+      );
+
+      const debtorProfile = getDebtorProfileResponse.body.data.debtor;
+
+      expect(debtorProfile.debtorTotalAmount).toBe(40);
+      expect(debtorProfile.debtorPaidAmount).toBe(0);
+      expect(debtorProfile.debtorAmountDue).toBe(35);
+    });
+
+    it("calculates and updates the totals when change is negative", async () => {
+      const totalAmountDelta = -10;
+      const paidAmountDelta = 0;
+      const amountDueDelta = -5;
+
+      await updateDebtorTotals({
+        debtorId,
+        totalAmountDelta,
+        paidAmountDelta,
+        amountDueDelta,
+      });
+
+      const getDebtorProfileResponse = await request(app).get(
+        `/api/v1/debtors/${debtorId}/debt-profile`
+      );
+      const debtorProfile = getDebtorProfileResponse.body.data.debtor;
+
+      expect(debtorProfile.debtorTotalAmount).toBe(20);
+      expect(debtorProfile.debtorPaidAmount).toBe(0);
+      expect(debtorProfile.debtorAmountDue).toBe(25);
     });
   });
 });
