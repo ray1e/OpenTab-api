@@ -39,7 +39,7 @@ export const addDebtor = async (debtorData) => {
       }
 
       // add debts to tabs collection
-      const [tabs] = await Tab.create(
+      const [tab] = await Tab.create(
         [
           {
             dateTaken,
@@ -49,7 +49,16 @@ export const addDebtor = async (debtorData) => {
         ],
         { session }
       );
-      const createdProfileAndTab = { debtor, tabs };
+
+      const createdProfileAndTab = {
+        debtor,
+        tabs: {
+          ...tab.toObject(),
+          tabTotalAmount: debtorTotalAmount,
+          tabPaidAmount: debtorPaidAmount,
+          tabAmountDue: debtorAmountDue,
+        },
+      };
       return createdProfileAndTab;
     }, transactionOptions);
     return transactionResults;
@@ -80,10 +89,19 @@ export const getOneDebtProfile = async (debtorId) => {
         throw error;
       }
 
-      const tabs = await Tab.find({ debtorId })
+      let tabs = await Tab.find({ debtorId })
         .select("-__v")
         .lean()
         .session(session);
+
+      tabs = tabs.map((tab) => {
+        const {
+          amountDue: tabAmountDue,
+          paidAmount: tabPaidAmount,
+          totalAmount: tabTotalAmount,
+        } = calculateTotalsFromItems(tab.items);
+        return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+      });
       return { debtor, tabs };
     }, transactionOptions);
     return transactionResults;
@@ -155,7 +173,19 @@ export const getAllDebtProfiles = async (query) => {
 
   const totalDocuments = queryResults[0]?.metadata[0]?.totalDocuments || 0;
   const availablePages = Math.ceil(totalDocuments / limit);
-  const debtorProfiles = queryResults[0]?.data || [];
+  let debtorProfiles = queryResults[0]?.data || [];
+
+  debtorProfiles = debtorProfiles.map((profile) => {
+    const tabs = profile.tabs.map((tab) => {
+      const {
+        amountDue: tabAmountDue,
+        paidAmount: tabPaidAmount,
+        totalAmount: tabTotalAmount,
+      } = calculateTotalsFromItems(tab.items);
+      return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+    });
+    return { ...profile, tabs };
+  });
 
   const hasNextPage = availablePages > page;
 
