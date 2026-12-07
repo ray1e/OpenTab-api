@@ -3,6 +3,10 @@ export const calculateTotalsFromItems = (items) => {
     throw new Error("Items should be an array");
   }
 
+  if (items.length === 0) {
+    return { totalAmount: 0, paidAmount: 0, amountDue: 0 };
+  }
+
   const totalAmount = items.reduce(
     (total, item) => total + item.itemPrice * item.itemQuantity,
     0

@@ -51,7 +51,7 @@ export const getAllDebtProfiles = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Debt profiles retrieved successfully",
-      data: { debtorCount: totalDocuments ,debtorProfiles, pagination: { hasNextPage, availablePages } },
+      data: { debtorCount: totalDocuments, debtorProfiles, pagination: { hasNextPage, availablePages } },
     });
   } catch (error) {
     next(error);

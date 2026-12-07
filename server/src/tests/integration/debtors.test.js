@@ -29,7 +29,7 @@ describe("debtor routes", () => {
 
     it("returns 200 and debtors when no query is provided", async () => {
       const res = await request(app).get("/api/v1/debtors");
-      const debtor = res.body.data.queryResults[0];
+      const debtor = res.body.data.debtorProfiles[0];
       expect(res.status).toBe(200);
       expect(debtor).toEqual(
         expect.objectContaining({
@@ -41,33 +41,51 @@ describe("debtor routes", () => {
 
     it("returns 200 and all debt profiles when include=tabs query is provided", async () => {
       const res = await request(app).get("/api/v1/debtors?include=tabs");
-      const debtor = res.body.data.queryResults[0];
+      const debtor = res.body.data.debtorProfiles[0];
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual(
         expect.objectContaining({
-          queryResults: expect.any(Array),
-          hasNextPage: expect.any(Boolean),
+          debtorCount: expect.any(Number),
+          debtorProfiles: expect.any(Array),
+          pagination: expect.any(Object),
         })
       );
       expect(debtor).toEqual(
         expect.objectContaining({
           _id: expect.any(String),
-          name: expect.any(String),
+          name: "simon",
+          debtorTotalAmount: 30,
+          debtorPaidAmount: 0,
+          debtorAmountDue: 30,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
           tabs: expect.arrayContaining([
             expect.objectContaining({
+              _id: expect.any(String),
               debtorId: expect.any(String),
-              dateTaken: expect.any(String),
-              tabTotal: expect.any(Number),
-              tabPaid: expect.any(Boolean),
-              items: expect.arrayContaining([
-                expect.objectContaining({
-                  itemName: expect.any(String),
-                  itemPrice: expect.any(Number),
-                  itemQuantity: expect.any(Number),
-                  itemPaid: expect.any(Boolean),
+              dateTaken: "2026-10-08T09:00:00.000Z",
+              tabPaid: false,
+              tabTotalAmount: 30,
+              tabPaidAmount: 0,
+              tabAmountDue: 30,
+              items: [
+                {
                   _id: expect.any(String),
-                }),
-              ]),
+                  itemName: "Coffee",
+                  itemPrice: 10,
+                  itemQuantity: 2,
+                  itemPaid: false,
+                },
+                {
+                  _id: expect.any(String),
+                  itemName: "Sandwich",
+                  itemPrice: 10,
+                  itemQuantity: 1,
+                  itemPaid: false,
+                },
+              ],
+              createdAt: expect.any(String),
+              updatedAt: expect.any(String),
             }),
           ]),
         })
@@ -131,7 +149,7 @@ describe("debtor routes", () => {
         })
         .set("Content-Type", "application/json");
       const res = await request(app).get("/api/v1/debtors?include=tabs");
-      const debtProfiles = res.body.data.queryResults;
+      const debtProfiles = res.body.data.debtorProfiles;
       const dateTakenArray = debtProfiles.map((profile) => {
         // map inside a tab and return an array of dateTaken dates and returns max date
         const maxTabDatesArray = profile.tabs.map((tab) => {
@@ -157,15 +175,16 @@ describe("debtor routes", () => {
           .set("Content-Type", "application/json")
     );
     it("returns 200 and a debt profile", async () => {
-      const getRes = await request(app).get("/api/v1/debtors");
-      const debtorId = getRes.body.data.queryResults[0]._id;
+      const getRes = await request(app).get("/api/v1/debtors?include=tabs");
+      
+      const debtorId = getRes.body.data.debtorProfiles[0]._id;
       const res = await request(app).get(
         `/api/v1/debtors/${debtorId}/debt-profile`
       );
       const debtorProfile = res.body.data;
 
       expect(res.status).toBe(200);
-      expect(debtorProfile).toHaveProperty("debtorProfile");
+      expect(debtorProfile).toHaveProperty("debtor");
       expect(debtorProfile).toHaveProperty("tabs");
     });
 

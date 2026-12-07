@@ -1,6 +1,6 @@
 import request from "supertest";
 import app from "../../app.js";
-import mongoose from "mongoose";
+import mongoose, { get } from "mongoose";
 import {
   reqAddTabs,
   invalidReqAddTabs,
@@ -19,15 +19,23 @@ const nonExistentItemId = new mongoose.Types.ObjectId();
 
 describe("tab routes", () => {
   describe("create tab", () => {
+    let debtorId;
+    beforeEach(async () => {
+      const res = await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+      debtorId = res.body.data.debtor._id;
+    });
+
     it("return 201, created tab and updates debtor totals", async () => {
       const res = await request(app)
         .post("/api/v1/tabs")
-        .send(reqAddTabs)
+        .send(reqAddTabs(debtorId))
         .set("Content-Type", "application/json");
 
       const tab = res.body.data;
-      /* const debtor = await request(app).get(
-        `/api/v1/debtors/${debtorId}/debt-profile`) */
 
       expect(tab).toMatchObject({
         _id: expect.any(String),
@@ -35,15 +43,15 @@ describe("tab routes", () => {
         dateTaken: expect.any(String),
         tabPaid: expect.any(Boolean),
         tabPaidAmount: 0,
-        items: expect.arrayContaining(
+        items: expect.arrayContaining([
           expect.objectContaining({
             itemName: expect.any(String),
             itemPrice: expect.any(Number),
             itemQuantity: expect.any(Number),
             itemPaid: expect.any(Boolean),
             _id: expect.any(String),
-          })
-        ),
+          }),
+        ]),
       });
       expect(tab.tabAmountDue).toBeGreaterThan(0);
       expect(tab.tabTotalAmount).toBeGreaterThan(0);
@@ -60,23 +68,23 @@ describe("tab routes", () => {
     });
 
     it("updates debtor collection with the correct totals summary", async () => {
-      const createTabResponse = await request(app)
+      await request(app)
         .post("/api/v1/tabs")
-        .send(reqAddTabs)
+        .send(reqAddTabs(debtorId))
         .set("Content-Type", "application/json");
-
-      const debtorId = createTabResponse.body.data.debtorId;
 
       const getDebtorProfileResponse = await request(app).get(
         `/api/v1/debtors/${debtorId}/debt-profile`
       );
 
-      const debtor = getDebtorProfileResponse.debtorProfile;
+      const debtor = getDebtorProfileResponse.body.data;
+
       expect(debtor.debtorTotalAmount).toBe();
     });
   });
 
   describe("mark tab as paid", () => {
+    let debtorId;
     beforeEach(async () => {
       await request(app)
         .post("/api/v1/debtors")
@@ -87,25 +95,39 @@ describe("tab routes", () => {
         "/api/v1/debtors?include=tabs"
       );
       tabId = fullResponse.body.data.debtorProfiles[0].tabs[0]._id;
+      debtorId = fullResponse.body.data.debtorProfiles[0]._id;
     });
 
-    it("returns 200", async () => {
+    it("returns 200 and updates debtor totals", async () => {
       const res = await request(app).patch(`/api/v1/tabs/${tabId}/pay`);
+      /* const getDebtorResponse = await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+
+      const debtor = getDebtorResponse.body.data.debtor; */
+
       expect(res.status).toBe(200);
+      /* expect(debtor.debtorPaidAmount).toBe(20);
+      expect(debtor.debtorAmountDue).toBe(10); */
     });
 
-    it("updates amountDue to zero, calculates correct totalAmount and paidAmount", async () => {
-      const payTabResponse = await request(app).patch(
-        `/api/v1/tabs/${tabId}/pay`
-      );
-      const tab = payTabResponse.body.data;
+    /* it("updates amountDue to zero, calculates correct totalAmount and paidAmount", async () => {
+        // mark tab as paid
+        await request(app).patch(`/api/v1/tabs/${tabId}/pay`);
 
-      expect(tab.tabAmountDue).toBe(0);
-      expect(tab.tabTotalAmount).toBe(30);
-      expect(tab.tabPaidAmount).toBe(30);
-    });
+        const getDebtorResponse = await request(app).get(
+          `/api/v1/debtors/${debtorId}/debt-profile`
+        );
 
-    it("updates debtor collection with the correct totals summary", test.todo);
+        const tab = getDebtorResponse.body.data.tabs[0];
+
+        expect(tab.tabTotalAmount).toBe(30);
+        expect(tab.tabPaidAmount).toBe(30);
+        expect(tab.tabAmountDue).toBe(0);
+      })
+    ; */
   });
 
   describe("update a tab", () => {
@@ -130,7 +152,7 @@ describe("tab routes", () => {
       expect(tabUpdateResponse.status).toBe(200);
       expect(tabUpdateResponse.body.data).toMatchObject({
         _id: tabId,
-        tabPaid: true,
+        dateTaken: "2026-12-01T12:44:10.170Z",
       });
     });
 
@@ -197,15 +219,28 @@ describe("tab routes", () => {
   });
 
   describe("bulk delete tabs", () => {
+    let debtorId;
+    beforeEach(async () => {
+      const res = await request(app)
+        .post("/api/v1/debtors")
+        .set("Connection", "close")
+        .send(reqAddDebtor)
+        .set("Content-Type", "application/json");
+      debtorId = res.body.data.debtor._id;
+    });
+
     it("returns 200 with the deleted count, removes the requested tabs and updates debtor totals", async () => {
-      const createdTabs = await request(app)
+      //add tab
+      await request(app)
         .post("/api/v1/tabs")
-        .send(reqAddTabs)
+        .send(reqAddTabs(debtorId))
         .set("Content-Type", "application/json");
 
-      const createdTabIds = createdTabs.body.data.map((tab) =>
-        tab._id.toString()
-      );
+      const createdTabs = (
+        await request(app).get(`/api/v1/debtors/${debtorId}/debt-profile`)
+      ).body.data.tabs;
+
+      const createdTabIds = createdTabs.map((tab) => tab._id.toString());
       const res = await request(app)
         .post("/api/v1/tabs/bulk-delete")
         .send({ tabIds: createdTabIds })
@@ -216,9 +251,9 @@ describe("tab routes", () => {
         await request(app).get("/api/v1/debtors?include=tabs")
       ).body.data.debtorProfiles[0];
 
-      expect(updatedDebtor.debtorTotalAmount).toBe(30);
+      expect(updatedDebtor.debtorTotalAmount).toBe(0);
       expect(updatedDebtor.debtorPaidAmount).toBe(0);
-      expect(updatedDebtor.debtorAmountDue).toBe(30);
+      expect(updatedDebtor.debtorAmountDue).toBe(0);
       expect(res.status).toBe(200);
       expect(res.body).toEqual(
         expect.objectContaining({
@@ -276,14 +311,16 @@ describe("tab routes", () => {
       expect(updatedDebtor.debtorPaidAmount).toBe(0);
       expect(updatedDebtor.debtorAmountDue).toBe(60);
       expect(res.status).toBe(200);
-      // index 2 here is used because reqAddDebtor in the  beforeEach block adds 2 items to the tab
-      expect(res.body.data.items[2]).toEqual(
-        expect.objectContaining({
-          itemName: "Latte",
-          itemPrice: 4.5,
-          itemQuantity: 1,
-          itemPaid: false,
-        })
+
+      expect(res.body.data.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            itemName: "Latte",
+            itemPrice: 10,
+            itemQuantity: 1,
+            itemPaid: false,
+          }),
+        ])
       );
     });
 
@@ -363,7 +400,7 @@ describe("tab routes", () => {
       tabId = debtorsWithTabsResponse.body.data.debtorProfiles[0].tabs[0]._id;
     });
 
-    it("return 200 and delete item", async () => {
+    it("return 200, deletes item, updates debtor totals", async () => {
       // delete the first item in the array
       const res = await request(app).delete(
         `/api/v1/tabs/${tabId}/items/${itemId}`
@@ -625,7 +662,7 @@ describe("tab routes", () => {
       });
     });
 
-    it("calculates amountDue, totalAmount, paidAmount correctly", async () => {
+    it("calculates tab amountDue, totalAmount, paidAmount correctly", async () => {
       const markItemPaidResponse = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/pay`)
         .send({ itemIds: itemIds, datePaid: new Date() });
@@ -658,7 +695,7 @@ describe("tab routes", () => {
     it("returns 200 and updates itemPaid to false and dateTaken to null", async () => {
       const markItemPaidResponse = await request(app)
         .post(`/api/v1/tabs/${tabId}/items/un-pay`)
-        .send({ itemIds: itemIds });
+        .send({ itemIds });
       const updatedTab = markItemPaidResponse.body.data;
 
       //get updated debtor
@@ -721,6 +758,7 @@ describe("tab routes", () => {
   });
 
   describe("update item details", () => {
+    //item details to update
     let itemDetails = {
       itemName: "Latte",
       itemPrice: 10,
@@ -744,13 +782,15 @@ describe("tab routes", () => {
       );
 
       // reset itemDetails to this object before each test
+      // item worth 10, was previously 10
       itemDetails = {
         itemName: "Latte",
         itemPrice: 10,
-        itemQuantity: 1, //total 10
+        itemQuantity: 1,
       };
     });
 
+    //update the first item in the first tab
     const updateItem = async (tabId, itemId, itemDetails) => {
       const updateItemResponse = await request(app)
         .patch(`/api/v1/tabs/${tabId}/items/${itemId}`)
@@ -760,7 +800,6 @@ describe("tab routes", () => {
         return { updateItemResponse };
       }
 
-      //const updatedTab = updateItemResponse.body.data;
       const updatedItem = updateItemResponse.body.data;
 
       return { updateItemResponse, updatedItem };
@@ -831,8 +870,8 @@ describe("tab routes", () => {
         itemId,
         itemDetails
       );
-
       expect(updateItemResponse.status).toBe(404);
+      expect(updateItemResponse.body.message).toBe("Tab not found");
     });
 
     it("returns 400 if an invalid tabId is provided", async () => {

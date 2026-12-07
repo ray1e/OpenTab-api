@@ -1,38 +1,24 @@
-export const reqAddTabs = {
+export const reqAddTabs = (debtorId) => ({
   // calculations based on previous tabs added when creating debtor
   // new totalAmount: 30(for previous) + 30 = 60
   // paidAmount: 0
   // amountDue: 60
-  tabs: [
+
+  debtorId: debtorId,
+  dateTaken: new Date().toISOString(),
+  items: [
     {
-      debtorId: "67f8a1b2c3d4e5f678901234",
-      dateTaken: new Date().toISOString(),
-      items: [
-        {
-          itemName: "Coffee",
-          itemPrice: 10,
-          itemQuantity: 2, //total = 20
-        },
-        {
-          itemName: "Sandwich",
-          itemPrice: 10,
-          itemQuantity: 1, //total =10
-        },
-      ],
+      itemName: "Coffee",
+      itemPrice: 10,
+      itemQuantity: 2, //total = 20
     },
-/*     {
-      debtorId: "67f8a1b2c3d4e5f678901234",
-      dateTaken: new Date().toISOString(),
-      items: [
-        {
-          itemName: "Tea",
-          itemPrice: 2.5,
-          itemQuantity: 1,
-        },
-      ],
-    }, */
+    {
+      itemName: "Sandwich",
+      itemPrice: 10,
+      itemQuantity: 1, //total =10
+    },
   ],
-};
+});
 
 export const invalidReqAddTabs = {
   tabs: [
@@ -67,7 +53,7 @@ export const invalidReqAddTabs = {
 };
 
 export const reqUpdateTab = {
-  tabPaid: true,
+  dateTaken: "2026-12-01T12:44:10.170Z",
 };
 
 // creating items should add 30 to amountDue, totalAmount and trigger paidAmount calculation

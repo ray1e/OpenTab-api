@@ -68,51 +68,30 @@ export const addDebtor = async (debtorData) => {
 };
 
 export const getOneDebtProfile = async (debtorId) => {
-  const session = await mongoose.startSession();
+  const debtor = await Debtor.findById(debtorId).select("-__v").lean();
 
-  const transactionOptions = {
-    ReadPreference: "primary",
-    ReadConcern: { level: "local" },
-    WriteConcern: { w: "majority" },
-  };
-
-  try {
-    const transactionResults = await session.withTransaction(async () => {
-      const debtor = await Debtor.findById(debtorId)
-        .session(session)
-        .select("-__v")
-        .lean();
-
-      if (!debtor) {
-        const error = new Error("Debtor profile not found");
-        error.statusCode = 404;
-        throw error;
-      }
-
-      let tabs = await Tab.find({ debtorId })
-        .select("-__v")
-        .lean()
-        .session(session);
-
-      tabs = tabs.map((tab) => {
-        const {
-          amountDue: tabAmountDue,
-          paidAmount: tabPaidAmount,
-          totalAmount: tabTotalAmount,
-        } = calculateTotalsFromItems(tab.items);
-        return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
-      });
-      return { debtor, tabs };
-    }, transactionOptions);
-    return transactionResults;
-  } finally {
-    await session.endSession();
+  if (!debtor) {
+    const error = new Error("Debtor profile not found");
+    error.statusCode = 404;
+    throw error;
   }
+
+  let tabs = await Tab.find({ debtorId }).select("-__v").lean();
+
+  tabs = tabs.map((tab) => {
+    const {
+      amountDue: tabAmountDue,
+      paidAmount: tabPaidAmount,
+      totalAmount: tabTotalAmount,
+    } = calculateTotalsFromItems(tab.items);
+    return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+  });
+
+  return { debtor, tabs };
 };
 
 export const getAllDebtProfiles = async (query) => {
   const { include, page = 1, limit = 10, tabPaid } = query;
-  const allDebtors = await Debtor.find().select("-__v").lean();
 
   const tabMatchCondition = [{ $eq: ["$debtorId", "$$debtorId"] }];
 
@@ -120,76 +99,86 @@ export const getAllDebtProfiles = async (query) => {
     tabMatchCondition.push({ $eq: ["$tabPaid", tabPaid === "true"] });
   }
 
-  const queryResults =
-    include === "tabs"
-      ? await Debtor.aggregate([
-          {
-            $lookup: {
-              from: "tabs",
-              let: { debtorId: "$_id" },
-              // applies tabPaid filter
-              pipeline: [
-                {
-                  $match: {
-                    $expr: {
-                      $and: tabMatchCondition,
-                    },
-                  },
-                },
-                // sort tabs starting with most recent tabs added
-                { $sort: { dateTaken: -1 } },
-                { $project: { __v: 0 } },
-              ],
-              as: "tabs",
-            },
-          },
-          {
-            $addFields: {
-              latestTabDate: { $max: "$tabs.dateTaken" },
-            },
-          },
-          // sort the debts in descending order starting with the debt with most recent added tab
-          { $sort: { latestTabDate: -1, _id: 1 } },
-          //facet executes parallel pipelines, in this case it
-          //counts documents while doing pagination at the same time
-          {
-            $facet: {
-              metadata: [{ $count: "totalDocuments" }],
-              data: [
-                { $skip: (page - 1) * limit },
-                { $limit: limit },
-                {
-                  $project: {
-                    __v: 0,
-                    "tabs.__v": 0,
-                    latestTabDate: 0,
-                  },
-                },
-              ],
-            },
-          },
-        ])
-      : allDebtors;
+  let totalDocuments;
+  let availablePages;
+  let debtorProfiles;
+  let hasNextPage;
 
-  const totalDocuments = queryResults[0]?.metadata[0]?.totalDocuments || 0;
-  const availablePages = Math.ceil(totalDocuments / limit);
-  let debtorProfiles = queryResults[0]?.data || [];
+  if (include === "tabs") {
+    const queryResults = await Debtor.aggregate([
+      {
+        $lookup: {
+          from: "tabs",
+          let: { debtorId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: tabMatchCondition,
+                },
+              },
+            },
+            { $sort: { dateTaken: -1 } },
+            { $project: { __v: 0 } },
+          ],
+          as: "tabs",
+        },
+      },
+      {
+        $addFields: {
+          latestTabDate: { $max: "$tabs.dateTaken" },
+        },
+      },
+      { $sort: { latestTabDate: -1, _id: 1 } },
+      {
+        $facet: {
+          metadata: [{ $count: "totalDocuments" }],
+          data: [
+            { $skip: (page - 1) * limit },
+            { $limit: limit },
+            {
+              $project: {
+                __v: 0,
+                "tabs.__v": 0,
+                latestTabDate: 0,
+              },
+            },
+          ],
+        },
+      },
+    ]);
+    totalDocuments = queryResults[0]?.metadata[0]?.totalDocuments || 0;
+    availablePages = Math.ceil(totalDocuments / limit);
+    debtorProfiles = queryResults[0]?.data || [];
 
-  debtorProfiles = debtorProfiles.map((profile) => {
-    const tabs = profile.tabs.map((tab) => {
-      const {
-        amountDue: tabAmountDue,
-        paidAmount: tabPaidAmount,
-        totalAmount: tabTotalAmount,
-      } = calculateTotalsFromItems(tab.items);
-      return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+    debtorProfiles = debtorProfiles.map((profile) => {
+      const tabs = profile.tabs.map((tab) => {
+        const {
+          amountDue: tabAmountDue,
+          paidAmount: tabPaidAmount,
+          totalAmount: tabTotalAmount,
+        } = calculateTotalsFromItems(tab.items);
+        return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+      });
+      return { ...profile, tabs };
     });
-    return { ...profile, tabs };
-  });
+    hasNextPage = availablePages > page;
 
-  const hasNextPage = availablePages > page;
+    return { debtorProfiles, hasNextPage, totalDocuments, availablePages };
+  } else if (!include) {
+    debtorProfiles = await Debtor.find()
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select("-__v")
+      .lean();
 
-  return { debtorProfiles, hasNextPage, totalDocuments, availablePages };
+    totalDocuments = await Debtor.countDocuments();
+    availablePages = Math.ceil(totalDocuments / limit);
+    hasNextPage = availablePages > page;
+
+    return { debtorProfiles, hasNextPage, totalDocuments, availablePages };
+  }
 };
 
 export const updateDebtorTotals = async ({
@@ -197,25 +186,17 @@ export const updateDebtorTotals = async ({
   totalAmountDelta,
   paidAmountDelta,
   amountDueDelta,
+  session,
 }) => {
-  const session = await mongoose.startSession();
-  const transactionOptions = {
-    ReadPreference: "primary",
-    ReadConcern: { level: "local" },
-    WriteConcern: { w: "majority" },
-  };
-
-  await session.withTransaction(async () => {
-    await Debtor.findByIdAndUpdate(
-      { _id: debtorId },
-      {
-        $inc: {
-          debtorTotalAmount: totalAmountDelta,
-          debtorPaidAmount: paidAmountDelta,
-          debtorAmountDue: amountDueDelta,
-        },
+  await Debtor.findByIdAndUpdate(
+    { _id: debtorId },
+    {
+      $inc: {
+        debtorTotalAmount: totalAmountDelta,
+        debtorPaidAmount: paidAmountDelta,
+        debtorAmountDue: amountDueDelta,
       },
-      { session }
-    );
-  }, transactionOptions);
+    },
+    session ? { session } : {}
+  );
 };

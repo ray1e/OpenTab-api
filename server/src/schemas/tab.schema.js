@@ -86,9 +86,12 @@ export const itemIdsArraySchema = z.object({
 });
 
 export const datePaidSchema = z.iso
-  .datetime({ error: "Date paid is required" })
-  .max(new Date());
+  .datetime({ precision: 3, error: "Date paid is required" })
+  .refine((value) => Date.parse(value) <= Date.now(), {
+    error: "Date paid cannot be in the future",
+  });
 
 export const markItemsPaidBodySchema = itemIdsArraySchema.extend({
   datePaid: datePaidSchema,
 });
+

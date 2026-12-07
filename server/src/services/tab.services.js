@@ -1,21 +1,46 @@
 import Tab from "../models/tab.model.js";
+import Debtor from "../models/debtor.model.js";
 import mongoose from "mongoose";
 import { calculateTotalsFromItems } from "../utils/calculateTabTotals.js";
+import { updateDebtorTotals } from "./debtor.services.js";
+
+let transactionOptions = {
+  ReadPreference: "primary",
+  ReadConcern: { level: "local" },
+  WriteConcern: { w: "majority" },
+};
 
 export const addNewTab = async (tab) => {
-  console.log("tabs", { ...tab });
-  const createdTab = (await Tab.create(tab)).toObject();
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      const [createdTab] = await Tab.create([{ ...tab }], { session });
 
-  const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
-    tab.items
-  );
+      const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
+        tab.items
+      );
 
-  return {
-    ...createdTab,
-    tabTotalAmount: totalAmount,
-    tabPaidAmount: paidAmount,
-    tabAmountDue: amountDue,
-  };
+      const debtorId = createdTab.debtorId;
+
+      await updateDebtorTotals({
+        debtorId,
+        totalAmountDelta: totalAmount,
+        paidAmountDelta: paidAmount,
+        amountDueDelta: amountDue,
+        session,
+      });
+
+      return {
+        ...createdTab.toObject(),
+        tabTotalAmount: totalAmount,
+        tabPaidAmount: paidAmount,
+        tabAmountDue: amountDue,
+      };
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const updateTab = async (tabId, body) => {
@@ -34,43 +59,120 @@ export const updateTab = async (tabId, body) => {
 };
 
 export const deactivateTab = async (tabId) => {
-  const tabDeactivated = await Tab.findByIdAndUpdate(
-    { _id: tabId },
-    { tabPaid: "false" },
-    { returnDocument: "after", runValidators: "true" }
-  );
-  if (!tabDeactivated) {
-    const error = new Error("Tab not found");
-    error.statusCode = 404;
-    throw error;
-  }
+  const session = await mongoose.startSession();
 
+  try {
+    await session.withTransaction(async () => {
+      const deactivatedTab = await Tab.findByIdAndUpdate(
+        { _id: tabId },
+        { tabPaid: "false" },
+        { returnDocument: "after", runValidators: "true", session }
+      );
+      if (!deactivatedTab) {
+        const error = new Error("Tab not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const debtorId = deactivatedTab.debtorId;
+      //calculate value of this tab
+      const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
+        deactivatedTab.items
+      );
+
+      //reduce amountdue when a tab is paid
+      await updateDebtorTotals({
+        debtorId,
+        totalAmountDelta: totalAmount,
+        paidAmountDelta: paidAmount,
+        amountDueDelta: -Math.abs(amountDue),
+        session,
+      });
+
+      return true;
+    });
+  } finally {
+    await session.endSession();
+  }
   return true;
 };
 
 export const deleteTab = async (tabId) => {
-  const deletedTab = await Tab.findByIdAndDelete(tabId);
-  if (!deletedTab) {
-    const error = new Error("Tab not found");
-    error.statusCode = 404;
-    throw error;
+  const session = await mongoose.startSession();
+  try {
+    const deletedTab = await Tab.findByIdAndDelete(tabId, { session });
+
+    if (!deletedTab) {
+      const error = new Error("Tab not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const debtorId = deletedTab.debtorId;
+
+    //calculate value of deleted tab
+    const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
+      deletedTab.items
+    );
+
+    //reduce every total when tab is deleted
+    await updateDebtorTotals({
+      debtorId,
+      totalAmountDelta: -Math.abs(totalAmount),
+      paidAmountDelta: -Math.abs(paidAmount),
+      amountDueDelta: -Math.abs(amountDue),
+    });
+
+    return deletedTab;
+  } finally {
+    await session.endSession();
   }
-  return deletedTab;
 };
 
 export const deleteManyTabs = async (tabIds) => {
-  const [, count] = await Tab.findAndCount({ _id: { $in: tabIds } }, null, {
-    sort: { _id: 1 },
-    limit: 10,
-  });
-  if (count !== tabIds.length) {
-    const error = new Error("One or more tabs not found");
-    error.statusCode = 404;
-    throw error;
+  if (tabIds.length > 10) {
+    new Error("Cannot delete more than 10 tabs at once");
   }
 
-  const { deletedCount } = await Tab.deleteMany({ _id: { $in: tabIds } });
-  return deletedCount;
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      const [tabsToDelete, count] = await Tab.findAndCount(
+        { _id: { $in: tabIds } },
+        null,
+        {
+          sort: { _id: 1 },
+          limit: 10,
+        }
+      );
+
+      if (count !== tabIds.length) {
+        const error = new Error("One or more tabs not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      for (const tab of tabsToDelete) {
+        const { totalAmount, paidAmount, amountDue } = calculateTotalsFromItems(
+          tab.items
+        );
+        await updateDebtorTotals({
+          debtorId: tab.debtorId,
+          totalAmountDelta: -Math.abs(totalAmount),
+          paidAmountDelta: -Math.abs(paidAmount),
+          amountDueDelta: -Math.abs(amountDue),
+          session,
+        });
+      }
+
+      const { deletedCount } = await Tab.deleteMany({ _id: { $in: tabIds } });
+      return deletedCount;
+    }, transactionOptions);
+
+    return transactionResults;
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const addItems = async (tabId, items) => {
@@ -90,7 +192,6 @@ export const addItems = async (tabId, items) => {
         const itemsToAdd = items.map((item) => ({
           ...item,
           _id: new mongoose.Types.ObjectId(),
-          //itemPaid: item.itemPaid ?? false,
         }));
 
         const updatedTab = await Tab.findByIdAndUpdate(
@@ -109,14 +210,31 @@ export const addItems = async (tabId, items) => {
           throw error;
         }
 
-        const { totalAmount, paidAmount, amountDue } =
-          calculateTotalsFromItems(updatedTab.items);
+        const {
+          totalAmount: tabTotalAmount,
+          paidAmount: tabPaidAmount,
+          amountDue: tabAmountDue,
+        } = calculateTotalsFromItems(updatedTab.items);
+
+        const {
+          totalAmount: totalAmountDelta,
+          paidAmount: paidAmountDelta,
+          amountDue: amountDueDelta,
+        } = calculateTotalsFromItems(itemsToAdd);
+
+        await updateDebtorTotals({
+          debtorId: tab.debtorId,
+          totalAmountDelta,
+          paidAmountDelta,
+          amountDueDelta,
+          session,
+        });
 
         return {
           ...updatedTab,
-          tabTotalAmount: totalAmount,
-          tabPaidAmount: paidAmount,
-          tabAmountDue: amountDue,
+          tabTotalAmount,
+          tabPaidAmount,
+          tabAmountDue,
         };
       },
       {
@@ -132,181 +250,385 @@ export const addItems = async (tabId, items) => {
 };
 
 export const deleteItem = async (tabId, itemId) => {
-  const updatedTab = await Tab.findOneAndUpdate(
-    { _id: tabId, "items._id": itemId },
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      //remove the item and return the tab before the update
+      let tabBeforeUpdate = await Tab.findOneAndUpdate(
+        { _id: tabId, "items._id": itemId },
 
-    {
-      $pull: { items: { _id: itemId } },
-    },
+        {
+          $pull: { items: { _id: itemId } },
+        },
 
-    { returnDocument: "after" }
-  ).lean();
+        { returnDocument: "before", session }
+      ).lean();
 
-  //deletes a tab that has no items
-  if (updatedTab) {
-    const { totalAmount, paidAmount, amountDue } =
-      calculateTotalsFromItems(updatedTab.items);
-    const isTabEmpty = updatedTab.items.length === 0 && true;
-    if (isTabEmpty) {
-      await Tab.findByIdAndDelete(tabId);
-    }
-    return {
-      ...updatedTab,
-      tabTotalAmount: totalAmount,
-      tabPaidAmount: paidAmount,
-      tabAmountDue: amountDue,
-    };
+      if (tabBeforeUpdate) {
+        //put deleted item in an array
+        const deletedItems = tabBeforeUpdate.items.filter((item) =>
+          item._id.equals(itemId)
+        );
+
+        //get the totals for deleted item
+        const { totalAmount, paidAmount, amountDue } =
+          calculateTotalsFromItems(deletedItems);
+
+        // update the totals after calculating deleted item
+        await updateDebtorTotals({
+          debtorId: tabBeforeUpdate.debtorId,
+          totalAmountDelta: -Math.abs(totalAmount),
+          paidAmountDelta: -Math.abs(paidAmount),
+          amountDueDelta: -Math.abs(amountDue),
+          session,
+        });
+
+        const updatedTab = {
+          ...tabBeforeUpdate,
+          items: tabBeforeUpdate.items.filter(
+            (item) => item._id.toString() !== itemId.toString()
+          ),
+        };
+
+        // calculate tab totals for updated tab
+        const {
+          totalAmount: tabTotalAmount,
+          paidAmount: tabPaidAmount,
+          amountDue: tabAmountDue,
+        } = calculateTotalsFromItems(updatedTab.items);
+
+        //deletes a tab that has no items
+        const isTabEmpty = updatedTab.items.length === 0 && true;
+        if (isTabEmpty) {
+          await Tab.findByIdAndDelete(tabId, { session });
+        }
+        return {
+          ...updatedTab,
+          tabTotalAmount,
+          tabPaidAmount,
+          tabAmountDue,
+        };
+      }
+
+      const tabExists = await Tab.exists({ _id: tabId }, { session });
+      if (!tabExists) {
+        const error = new Error("Tab not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const error = new Error("Item not found");
+      error.statusCode = 404;
+      throw error;
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
   }
-
-  const tabExists = await Tab.exists({ _id: tabId });
-  if (!tabExists) {
-    const error = new Error("Tab not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const error = new Error("Item not found");
-  error.statusCode = 404;
-  throw error;
 };
 
 export const deleteManyItems = async (tabId, itemIds) => {
-  const updatedTab = await Tab.findOneAndUpdate(
-    { _id: tabId, "items._id": { $all: itemIds } },
-    { $pull: { items: { _id: { $in: itemIds } } } },
-    { returnDocument: "after" }
-  ).lean();
-
-  if (updatedTab) {
-    const { totalAmount, paidAmount, amountDue } =
-      calculateTotalsFromItems(updatedTab.items);
-
-    const isTabEmpty = updatedTab.items.length === 0 && true;
-    if (isTabEmpty) {
-      await Tab.findByIdAndDelete(tabId);
-    }
-    return {
-      ...updatedTab,
-      tabTotalAmount: totalAmount,
-      tabPaidAmount: paidAmount,
-      tabAmountDue: amountDue,
-    };
+  if (itemIds.length > 10) {
+    const error = new Error("Cannot delete more than 10 items at once");
+    error.statusCode = 400;
+    throw error;
   }
 
-  const tabExists = await Tab.exists({ _id: tabId });
-  const error = new Error(
-    tabExists ? "One or more items not found" : "Tab not found"
-  );
-  error.statusCode = 404;
-  throw error;
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      const tabBeforeUpdate = await Tab.findOneAndUpdate(
+        { _id: tabId, "items._id": { $all: itemIds } },
+        { $pull: { items: { _id: { $in: itemIds } } } },
+        { returnDocument: "before", session }
+      ).lean();
+
+      if (tabBeforeUpdate) {
+        const deletedItems = tabBeforeUpdate.items.filter((item) =>
+          itemIds.some((id) => id.equals(item._id))
+        );
+
+        const { totalAmount, paidAmount, amountDue } =
+          calculateTotalsFromItems(deletedItems);
+
+        await updateDebtorTotals({
+          debtorId: tabBeforeUpdate.debtorId,
+          totalAmountDelta: -Math.abs(totalAmount),
+          paidAmountDelta: -Math.abs(paidAmount),
+          amountDueDelta: -Math.abs(amountDue),
+          session,
+        });
+        // filter out items whose ids are in itemIds
+        const updatedTab = {
+          ...tabBeforeUpdate,
+          items: tabBeforeUpdate.items.filter(
+            (item) => !itemIds.some((id) => id.equals(item._id))
+          ),
+        };
+
+        const {
+          totalAmount: tabTotalAmount,
+          paidAmount: tabPaidAmount,
+          amountDue: tabAmountDue,
+        } = calculateTotalsFromItems(updatedTab.items);
+
+        const isTabEmpty = updatedTab.items.length === 0 && true;
+        if (isTabEmpty) {
+          await Tab.findByIdAndDelete(tabId, { session });
+        }
+        return {
+          ...updatedTab,
+          tabTotalAmount,
+          tabPaidAmount,
+          tabAmountDue,
+        };
+      }
+
+      const tabExists = await Tab.exists({ _id: tabId }, { session });
+      const error = new Error(
+        tabExists ? "One or more items not found" : "Tab not found"
+      );
+      error.statusCode = 404;
+      throw error;
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const payItems = async (tabId, itemIds, datePaid) => {
-  const updatedTab = await Tab.findOneAndUpdate(
-    {
-      _id: tabId,
-      // checks if all ids in itemIds are part of the tab
-      "items._id": { $all: itemIds },
-    },
-    {
-      $set: {
-        "items.$[item].itemPaid": true,
-        "items.$[item].datePaid": datePaid,
-      },
-    },
-    {
-      returnDocument: "after",
-      arrayFilters: [{ "item._id": { $in: itemIds } }],
-    }
-  ).lean();
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      //update tab item to itemPaid true and insert datePaid
+      const tabBeforeUpdate = await Tab.findOneAndUpdate(
+        {
+          _id: tabId,
+          // checks if all ids in itemIds are part of the tab
+          "items._id": { $all: itemIds },
+        },
+        {
+          $set: {
+            "items.$[item].itemPaid": true,
+            "items.$[item].datePaid": datePaid,
+          },
+        },
+        {
+          returnDocument: "before",
+          arrayFilters: [{ "item._id": { $in: itemIds } }],
+          session,
+        }
+      ).lean();
 
-  if (updatedTab) {
-    const { totalAmount, paidAmount, amountDue } =
-      calculateTotalsFromItems(updatedTab.items);
-    return {
-      ...updatedTab,
-      tabTotalAmount: totalAmount,
-      tabPaidAmount: paidAmount,
-      tabAmountDue: amountDue,
-    };
+      if (tabBeforeUpdate) {
+        // create array of items where an item is in itemIds and it is not already true
+        const paidItems = tabBeforeUpdate.items.filter((item) =>
+          itemIds.some((id) => id.equals(item._id) && item.itemPaid !== true)
+        );
+
+        //calculate the amount due for items that were paid
+        const { amountDue } = calculateTotalsFromItems(paidItems);
+
+        const debtorId = tabBeforeUpdate.debtorId;
+        // increase paid amount and reduce amount due
+        await updateDebtorTotals({
+          debtorId,
+          totalAmountDelta: 0,
+          paidAmountDelta: amountDue,
+          amountDueDelta: -Math.abs(amountDue),
+          session,
+        });
+
+        // tab to be sent in the response
+        const updatedTab = {
+          ...tabBeforeUpdate,
+          items: tabBeforeUpdate.items.map((item) => {
+            item = itemIds.some((id) => id.equals(item._id))
+              ? { ...item, itemPaid: true, datePaid }
+              : item;
+            return item;
+          }),
+        };
+
+        // calculate tab totals
+        const {
+          totalAmount: tabTotalAmount,
+          paidAmount: tabPaidAmount,
+          amountDue: tabAmountDue,
+        } = calculateTotalsFromItems(updatedTab.items);
+
+        return {
+          ...updatedTab,
+          tabTotalAmount,
+          tabPaidAmount,
+          tabAmountDue,
+        };
+      }
+
+      const tabExists = await Tab.exists({ _id: tabId }, { session });
+
+      const error = new Error(
+        tabExists ? "one or more items not found" : "Tab not found"
+      );
+      error.statusCode = 404;
+      throw error;
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
   }
-
-  const tabExists = await Tab.exists({ _id: tabId });
-
-  const error = new Error(
-    tabExists ? "one or more items not found" : "Tab not found"
-  );
-  error.statusCode = 404;
-  throw error;
 };
 
 export const unpayItems = async (tabId, itemIds) => {
-  const updatedTab = await Tab.findOneAndUpdate(
-    {
-      _id: tabId,
-      "items._id": { $all: itemIds },
-    },
-    {
-      $set: {
-        "items.$[item].itemPaid": false,
-        "items.$[item].datePaid": null,
-      },
-    },
-    {
-      returnDocument: "after",
-      arrayFilters: [{ "item._id": { $in: itemIds } }],
-    }
-  ).lean();
+  const session = await mongoose.startSession();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      const tabBeforeUpdate = await Tab.findOneAndUpdate(
+        {
+          _id: tabId,
+          "items._id": { $all: itemIds },
+        },
+        {
+          $set: {
+            "items.$[item].itemPaid": false,
+            "items.$[item].datePaid": null,
+          },
+        },
+        {
+          returnDocument: "before",
+          arrayFilters: [{ "item._id": { $in: itemIds } }],
+          session,
+        }
+      ).lean();
 
-  if (updatedTab) {
-    const { totalAmount, paidAmount, amountDue } =
-      calculateTotalsFromItems(updatedTab.items);
-    return {
-      ...updatedTab,
-      tabTotalAmount: totalAmount,
-      tabPaidAmount: paidAmount,
-      tabAmountDue: amountDue,
-    };
+      if (tabBeforeUpdate) {
+        const unpaidItems = tabBeforeUpdate.items.filter((item) =>
+          itemIds.some((id) => id.equals(item._id) && item.itemPaid === true)
+        );
+        //calculate the amount due for items that were paid
+        const { paidAmount } = calculateTotalsFromItems(unpaidItems);
+
+        const debtorId = tabBeforeUpdate.debtorId;
+        // increase paid amount and reduce amount due
+        await updateDebtorTotals({
+          debtorId,
+          totalAmountDelta: 0,
+          paidAmountDelta: -Math.abs(paidAmount),
+          amountDueDelta: paidAmount,
+          session,
+        });
+
+        // tab to be sent in the response
+        const updatedTab = {
+          ...tabBeforeUpdate,
+          items: tabBeforeUpdate.items.map((item) => {
+            item = itemIds.some((id) => id.equals(item._id))
+              ? { ...item, itemPaid: false, datePaid: null }
+              : item;
+            return item;
+          }),
+        };
+
+        // calculate tab totals
+        const {
+          totalAmount: tabTotalAmount,
+          paidAmount: tabPaidAmount,
+          amountDue: tabAmountDue,
+        } = calculateTotalsFromItems(updatedTab.items);
+
+        return {
+          ...updatedTab,
+          tabTotalAmount,
+          tabPaidAmount,
+          tabAmountDue,
+        };
+      }
+
+      const tabExists = await Tab.exists({ _id: tabId }, { session });
+
+      const error = new Error(
+        tabExists ? "one or more items not found" : "Tab not found"
+      );
+      error.statusCode = 404;
+      throw error;
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
   }
-
-  const tabExists = await Tab.exists({ _id: tabId });
-
-  const error = new Error(
-    tabExists ? "one or more items not found" : "Tab not found"
-  );
-  error.statusCode = 404;
-  throw error;
 };
 
 export const updateItem = async (tabId, itemId, body) => {
-  const updateFields = {};
-  for (const [key, value] of Object.entries(body)) {
-    updateFields[`items.$.${key}`] = value;
-  }
-  console.log(updateFields);
-  console.log(body);
+  const session = await mongoose.startSession();
 
-  const updatedTab = await Tab.findOneAndUpdate(
-    { _id: tabId, "items._id": itemId },
-    {
-      $set: {
-        ...updateFields,
-      },
-    },
-    { returnDocument: "after" }
-  ).lean();
+  try {
+    const transactionResults = await session.withTransaction(async () => {
+      const updateFields = {};
+      for (const [key, value] of Object.entries(body)) {
+        updateFields[`items.$.${key}`] = value;
+      }
 
-  if (updatedTab) {
-    const updatedItem = updatedTab.items.find(
-      (item) => item._id.toString() === itemId.toString()
-    );
-    console.log(updatedItem);
-    return updatedItem;
+      const tabBeforeUpdate = await Tab.findOneAndUpdate(
+        { _id: tabId, "items._id": itemId },
+        {
+          $set: {
+            ...updateFields,
+          },
+        },
+        { returnDocument: "before", session }
+      ).lean();
+
+      if (tabBeforeUpdate) {
+        const calculateItemTotalChange = () => {
+          const itemBeforeUpdate = tabBeforeUpdate.items.find((item) =>
+            item._id.equals(itemId)
+          );
+          const itemTotalBeforeUpdate =
+            itemBeforeUpdate.itemPrice * itemBeforeUpdate.itemQuantity;
+
+          const itemAfterUpdate = { ...itemBeforeUpdate, ...body };
+          const itemTotalAfterUpdate =
+            itemAfterUpdate.itemPrice * itemAfterUpdate.itemQuantity;
+          const totalChange = itemTotalAfterUpdate - itemTotalBeforeUpdate;
+          return totalChange;
+        };
+
+        const totalChange = calculateItemTotalChange();
+
+        const itemToChange = tabBeforeUpdate.items.find((item) =>
+          item._id.equals(itemId)
+        );
+
+        await updateDebtorTotals({
+          debtorId: tabBeforeUpdate.debtorId,
+          totalAmountDelta: totalChange,
+          paidAmountDelta: itemToChange.itemPaid ? totalChange : 0,
+          amountDueDelta: itemToChange.itemPaid ? 0 : totalChange,
+          session,
+        });
+
+        const updatedTab = {
+          ...tabBeforeUpdate,
+          items: tabBeforeUpdate.items.map((item) =>
+            item._id.equals(itemId) ? { ...item, ...body } : item
+          ),
+        };
+        const updatedItem = updatedTab.items.find(
+          (item) => item._id.toString() === itemId.toString()
+        );
+        return updatedItem;
+      }
+
+      const tabExists = await Tab.exists({ _id: tabId });
+      const error = new Error(tabExists ? "Item not found" : "Tab not found");
+      error.statusCode = 404;
+      throw error;
+    }, transactionOptions);
+    return transactionResults;
+  } finally {
+    await session.endSession();
   }
-  const tabExists = Tab.exists({ _id: tabId });
-  const error = new Error(tabExists ? "Item not found" : "Tab not found");
-  error.statusCode = 404;
-  throw error;
 };
 
 export const countActiveTabs = async () => {

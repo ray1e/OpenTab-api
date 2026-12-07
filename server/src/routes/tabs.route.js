@@ -11,11 +11,10 @@ import {
   payItems,
   unpayItems,
   updateItem,
-  countActiveTabs
+  countActiveTabs,
 } from "../controllers/tab.controller.js";
 import { validate } from "../middlewares/validation.middleware.js";
 import {
-  tabBodySchema,
   tabUpdateBodySchema,
   tabIdParamsSchema,
   tabItemParamsSchema,
@@ -24,7 +23,7 @@ import {
   itemIdsArraySchema,
   markItemsPaidBodySchema,
   updateItemsBodySchema,
-  tabForExistingDebtSchema
+  tabForExistingDebtSchema,
 } from "../schemas/tab.schema.js";
 
 const tabsRouter = Router();
@@ -91,7 +90,7 @@ tabsRouter.post(
 //mark item(s) as unpaid
 tabsRouter.post(
   "/:tabId/items/un-pay",
-  validate({ params: tabIdParamsSchema, body: markItemsPaidBodySchema }),
+  validate({ params: tabIdParamsSchema, body: itemIdsArraySchema }),
   unpayItems
 );
 
@@ -103,7 +102,7 @@ tabsRouter.patch(
 );
 
 // count active tabs
-tabsRouter.get("/unpaid-debts", countActiveTabs)
+tabsRouter.get("/unpaid-debts", countActiveTabs);
 
 // add route to change datePaid
 
