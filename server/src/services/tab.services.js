@@ -1,4 +1,5 @@
 import Tab from "../models/tab.model.js";
+import Debtor from "../models/debtor.model.js";
 import mongoose from "mongoose";
 import { calculateTotalsFromItems } from "../utils/calculateTabTotals.js";
 import { updateDebtorTotals } from "./debtor.services.js";
@@ -10,6 +11,12 @@ let transactionOptions = {
 };
 
 export const addNewTab = async (tab) => {
+  const debtorExists = await Debtor.exists({ _id: tab.debtorId });
+  if (!debtorExists) {
+    const error = new Error("Debtor not found");
+    error.statusCode = 404;
+    throw error;
+  }
   const session = await mongoose.startSession();
   try {
     const transactionResults = await session.withTransaction(async () => {
