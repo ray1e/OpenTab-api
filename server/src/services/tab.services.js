@@ -1,5 +1,4 @@
 import Tab from "../models/tab.model.js";
-import Debtor from "../models/debtor.model.js";
 import mongoose from "mongoose";
 import { calculateTotalsFromItems } from "../utils/calculateTabTotals.js";
 import { updateDebtorTotals } from "./debtor.services.js";
@@ -441,7 +440,7 @@ export const payItems = async (tabId, itemIds, datePaid) => {
         });
 
         // tab to be sent in the response
-        const updatedTab = {
+        let updatedTab = {
           ...tabBeforeUpdate,
           items: tabBeforeUpdate.items.map((item) => {
             item = itemIds.some((id) => id.equals(item._id))
@@ -450,6 +449,18 @@ export const payItems = async (tabId, itemIds, datePaid) => {
             return item;
           }),
         };
+
+        const isTabPaid =
+          updatedTab.items.length > 0 &&
+          updatedTab.items.every((item) => item.itemPaid === true);
+
+        updatedTab = await Tab.findByIdAndUpdate(
+          { _id: tabId },
+          {
+            tabPaid: isTabPaid,
+          },
+          { session }
+        ).lean();
 
         // calculate tab totals
         const {
@@ -520,7 +531,7 @@ export const unpayItems = async (tabId, itemIds) => {
         });
 
         // tab to be sent in the response
-        const updatedTab = {
+        let updatedTab = {
           ...tabBeforeUpdate,
           items: tabBeforeUpdate.items.map((item) => {
             item = itemIds.some((id) => id.equals(item._id))
@@ -529,6 +540,18 @@ export const unpayItems = async (tabId, itemIds) => {
             return item;
           }),
         };
+
+        const isTabPaid =
+          updatedTab.items.length > 0 &&
+          updatedTab.items.every((item) => item.itemPaid === true);
+
+        updatedTab = await Tab.findByIdAndUpdate(
+          { _id: tabId },
+          {
+            tabPaid: isTabPaid,
+          },
+          { session }
+        ).lean();
 
         // calculate tab totals
         const {
