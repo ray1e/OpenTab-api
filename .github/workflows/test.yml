@@ -15,6 +15,5 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci --prefix server
-          npm ci --prefix client
       - name: Run tests
         run: npm run test
