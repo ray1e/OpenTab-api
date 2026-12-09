@@ -15,7 +15,9 @@ const CustomerCard = ({ customerName, amount, activeTabs, className }) => {
         <CardContent>
           <div className="flex justify-between">
             <span className="text-lg font-semibold">{customerName}</span>
-            <span className="text-destructive text-xl font-bold" >Ksh. {amount}</span>
+            <span className="text-destructive text-xl font-bold shrink-0 whitespace-nowrap">
+              Ksh. {amount}
+            </span>
           </div>
           <div>
             <span className="text-base font-medium">

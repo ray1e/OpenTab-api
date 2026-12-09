@@ -5,6 +5,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --breakpoint-md: 64rem;
+}
+
 :root {
   --background: oklch(0.9885 0.0057 84.5659);
   --foreground: oklch(0.3660 0.0251 49.6085);
