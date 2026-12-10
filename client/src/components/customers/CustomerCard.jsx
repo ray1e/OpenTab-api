@@ -8,19 +8,25 @@ import {
   CardTitle,
 } from "../ui/card.jsx";
 
-const CustomerCard = ({ customerName, amount, activeTabs, className }) => {
+const CustomerCard = ({
+  customerName,
+  amount,
+  activeTabs,
+  className,
+  onSelect,
+}) => {
   return (
     <div className={className}>
-      <Card>
+      <Card role="button" tabIndex={0} onClick={onSelect}>
         <CardContent>
           <div className="flex justify-between">
             <span className="text-lg font-semibold">{customerName}</span>
-            <span className="text-destructive text-xl font-bold shrink-0 whitespace-nowrap">
+            <span className="text-destructive text-xl font-semibold shrink-0 whitespace-nowrap">
               Ksh. {amount}
             </span>
           </div>
           <div>
-            <span className="text-base font-medium">
+            <span className="text-sm font-medium">
               {activeTabs} unpaid {activeTabs > 1 ? "tabs" : "tab"}
             </span>
           </div>
