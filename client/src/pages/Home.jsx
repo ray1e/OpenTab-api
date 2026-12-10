@@ -4,6 +4,7 @@ import { mockDebtProfilesResponse } from "@/data/mockDebtProfiles.js";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card.jsx";
+import DebtCard from "@/components/customers/DebtCard.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -115,9 +116,11 @@ export function Home() {
           {/*SELECTED CUSTOMER INFO */}
           <div>
             {/*CUSTOMER STATS/DETAILS*/}
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center pb-2">
               {/*NAME */}
-              <span className="text-3xl font-bold">{selectedCustomer.name}</span>
+              <span className="text-3xl font-bold">
+                {selectedCustomer.name}
+              </span>
               {/*CUSTOMER DEBT */}
               <div className="flex flex-col items-center">
                 <span>Total Unpaid</span>
@@ -127,8 +130,14 @@ export function Home() {
               </div>
             </div>
             {/*DEBT CARD */}
-            <div></div>
-
+            <div>
+              <div className="pb-4">
+                <DebtCard></DebtCard>
+              </div>
+              <div className="pb-2">
+                <DebtCard></DebtCard>
+              </div>
+            </div>
           </div>
         </div>
       </div>
