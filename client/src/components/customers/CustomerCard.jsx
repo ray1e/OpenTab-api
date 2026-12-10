@@ -17,7 +17,12 @@ const CustomerCard = ({
 }) => {
   return (
     <div className={className}>
-      <Card role="button" tabIndex={0} onClick={onSelect}>
+      <Card
+        role="button"
+        tabIndex={0}
+        onClick={onSelect}
+        className="transition-transform duration-200 ease-out hover:scale-105"
+      >
         <CardContent>
           <div className="flex justify-between">
             <span className="text-lg font-semibold">{customerName}</span>
