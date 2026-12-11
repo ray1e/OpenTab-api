@@ -4,6 +4,10 @@ import { mockDebtProfilesResponse } from "@/data/mockDebtProfiles.js";
 import { Plus, Menu } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card.jsx";
+import { Input } from "@/components/ui/input.jsx";
+import { Search } from "lucide-react";
+import { Field, FieldLabel } from "@/components/ui/field.jsx";
+
 import DebtCard from "@/components/customers/DebtCard.jsx";
 
 export function Home() {
@@ -19,16 +23,14 @@ export function Home() {
   return (
     <div className="h-screen flex flex-col">
       {/*TOP BAR */}
-      <div className="md:bg-accent/40 pl-3 flex gap-3 items-center justify-start w-full border-b border-primary">
+      <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
         {/*MENU BUTTON */}
         <Button variant="ghost" size="icon">
           <Menu className="size-5" strokeWidth={3} />
         </Button>
         {/*LOGO */}
-        <div className="pl-5 pr-4 py-2 -mx-2">
-          <span className="font-bold text-xl text-primary font-sans">
-            Open
-          </span>
+        <div className="pl-5 pr-4 -mx-2">
+          <span className="font-bold text-xl text-primary font-sans">Open</span>
           <span className="font-extrabold text-xl font-serif italic">Tab</span>
         </div>
       </div>
@@ -36,8 +38,17 @@ export function Home() {
         {/*left-panel on desktops */}
         <div className="flex min-w-75 flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto">
           {/*TITLE */}
-          <div className="pb-2 px-2 ">
-            <h3 className="font-extrabold font-[Geist] text-3xl">Customers</h3>
+          <div className="pb-2 px-2 pt-2 flex relative">
+            <Search size={16} className="absolute bottom-1 top-5.5 left-5" />
+            <Input
+              id="input-button-group"
+              placeholder="Search customers"
+              className="h-11 rounded-full  bg-accent/90 focus-visible:ring-0 pl-8"
+            />
+
+            <Button className="absolute right-3 bottom-1 top-3.5 rounded-full">
+              Search
+            </Button>
           </div>
 
           {/*TABS */}
@@ -92,7 +103,7 @@ export function Home() {
         {/*right panel on desktop */}
         <div className="md:flex flex-col flex-1 hidden pl-4 pr-2 min-h-0">
           {/*OVERALL CREDIT AND ACTIVE TABS CARD */}
-          <div className="shrink-0 pt-12 pb-3">
+          <div className="shrink-0 pt-2 pb-3">
             <Card className="bg-destructive text-destructive-foreground">
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2">
