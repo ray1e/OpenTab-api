@@ -32,11 +32,11 @@ const DebtCard = ({ tab }) => {
             render={
               <Button
                 variant="ghost"
-                className="w-full h-auto py-4 px-5 rounded-b-none bg-clip-border! hover:bg-accent/40 data-panel-open:bg-accent/40"
+                className="cursor-pointer w-full h-auto py-4 px-5 rounded-b-none bg-clip-border! hover:bg-accent/40 data-panel-open:bg-accent/40"
               >
                 <span className="flex justify-between items-center w-full">
                   <span className="flex flex-col items-start justify-center">
-                    <span className="text-lg">{tab.dateTaken}</span>
+                    <span className="text-base">{tab.dateTaken}</span>
                     <span>
                       {tab.items.length}{" "}
                       {tab.items.length > 1 ? "items" : "item"}
