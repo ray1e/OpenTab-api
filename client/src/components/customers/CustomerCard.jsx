@@ -25,8 +25,8 @@ const CustomerCard = ({
       >
         <CardContent>
           <div className="flex justify-between">
-            <span className="text-lg font-semibold">{customerName}</span>
-            <span className="text-destructive text-xl font-semibold shrink-0 whitespace-nowrap">
+            <span className="text-base font-semibold">{customerName}</span>
+            <span className="text-destructive text-lg font-medium shrink-0 whitespace-nowrap">
               Ksh. {amount}
             </span>
           </div>
