@@ -9,6 +9,7 @@ import { Search } from "lucide-react";
 import { Field, FieldLabel } from "@/components/ui/field.jsx";
 
 import DebtCard from "@/components/customers/DebtCard.jsx";
+import Tab from "@/components/customers/Tab.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -20,6 +21,9 @@ export function Home() {
       (profile) => profile._id === selectedCustomerId,
     );
   console.log(selectedCustomer);
+
+  const handleTabClick = (label) => setCustomerFilter(label);
+
   return (
     <div className="h-screen flex flex-col">
       {/*TOP BAR */}
@@ -53,27 +57,22 @@ export function Home() {
 
           {/*TABS */}
           <div className="flex gap-4 justify-center items-center w-full pb-1">
-            <Button
-              variant="outline"
-              onClick={() => setCustomerFilter("All")}
+            <Tab
+              label="All"
+              onClick={() => handleTabClick("All")}
               className={`px-4 ${customerFilter === "All" ? "bg-secondary" : ""}`}
-            >
-              All
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setCustomerFilter("Unpaid")}
+            />
+            <Tab
+              label="Unpaid"
+              onClick={() => handleTabClick("Unpaid")}
               className={`px-4 ${customerFilter === "Unpaid" ? "bg-secondary" : ""}`}
-            >
-              Unpaid
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setCustomerFilter("Settled")}
+            />
+            <Tab
+              label="Settled"
+              onClick={() => handleTabClick("Settled")}
               className={`px-4 ${customerFilter === "Settled" ? "bg-secondary" : ""}`}
-            >
-              Settled
-            </Button>
+            />
+            
           </div>
           {/*CUSTOMER LIST */}
           <div className="pb-4 flex-1 min-h-0 overflow-y-auto px-2 min-w-75">
