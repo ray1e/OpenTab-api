@@ -108,19 +108,19 @@ export function Home() {
                 <div className="grid grid-cols-1 md:grid-cols-2">
                   {/*OUTSTANDING DEBT */}
                   <div className="flex flex-col pl-5">
-                    <span className="text-base text-destructive-foreground/80">
+                    <span className="text-sm text-destructive-foreground/80">
                       Total outstanding debt
                     </span>
-                    <span className="text-3xl font-medium tracking-wider ">
+                    <span className="text-xl font-medium tracking-wider ">
                       Ksh 45,600
                     </span>
                   </div>
                   {/*ACTIVE TABS */}
                   <div className="flex flex-col items-center justify-center pr-8">
-                    <span className="text-base text-destructive-foreground/80">
+                    <span className="text-sm text-destructive-foreground/80">
                       Active debts
                     </span>
-                    <span className="text-3xl font-medium tracking-wider">
+                    <span className="text-xl font-medium tracking-wider">
                       24
                     </span>
                   </div>
@@ -130,20 +130,20 @@ export function Home() {
           </div>
           {/*SELECTED CUSTOMER INFO */}
           <div className="flex flex-col flex-1 min-h-0 ">
-            <div className="flex justify-between items-center pb-3">
+            <div className="flex justify-between items-center pb-3 pl-2">
               {/*CUSTOMER STATS/DETAILS*/}
               <div className="flex justify-between items-center pb-2 pr-3">
                 {/*NAME */}
-                <span className="text-3xl font-bold">
+                <span className="text-xl font-semibold">
                   {selectedCustomer.name}
                 </span>
               </div>
 
               <div className="flex gap-7 items-center justify-center">
                 {/*CUSTOMER DEBT */}
-                <div className="flex flex-col items-center">
+                <div className="flex flex-col items-center text-sm">
                   <span>Total Unpaid</span>
-                  <span className="text-2xl text-destructive font-semibold">
+                  <span className="text-lg text-destructive font-semibold">
                     Ksh {selectedCustomer.debtorAmountDue}
                   </span>
                 </div>
