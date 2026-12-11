@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button.jsx";
 import CustomerCard from "@/components/customers/CustomerCard.jsx";
 import { mockDebtProfilesResponse } from "@/data/mockDebtProfiles.js";
-import { Plus } from "lucide-react";
+import { Plus, Menu } from "lucide-react";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card.jsx";
 import DebtCard from "@/components/customers/DebtCard.jsx";
@@ -17,19 +17,24 @@ export function Home() {
     );
   console.log(selectedCustomer);
   return (
-    <div className="h-screen ">
+    <div className="h-screen flex flex-col">
+      {/*TOP BAR */}
+      <div className="md:bg-accent/40 pl-3 flex gap-3 items-center justify-start w-full border-b border-primary">
+        {/*MENU BUTTON */}
+        <Button variant="ghost" size="icon">
+          <Menu className="size-5" strokeWidth={3} />
+        </Button>
+        {/*LOGO */}
+        <div className="pl-5 pr-4 py-2 -mx-2">
+          <span className="font-bold text-xl text-primary font-sans">
+            Open
+          </span>
+          <span className="font-extrabold text-xl font-serif italic">Tab</span>
+        </div>
+      </div>
       <div className="h-full flex">
         {/*left-panel on desktops */}
         <div className="flex min-w-75 flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto">
-          {/*LOGO */}
-          <div className="px-2 pb-3 border-b border-primary -mx-2">
-            <span className="font-bold text-2xl text-primary font-sans">
-              Open
-            </span>
-            <span className="font-extrabold text-2xl font-serif italic">
-              Tab
-            </span>
-          </div>
           {/*TITLE */}
           <div className="pb-2 px-2 ">
             <h3 className="font-extrabold font-[Geist] text-3xl">Customers</h3>
@@ -68,7 +73,7 @@ export function Home() {
                   customerName={profile.name}
                   amount={profile.debtorAmountDue}
                   activeTabs={
-                    profile.tabs.map((tab) => tab.tabAmountDue !== 0).length
+                    profile.tabs.filter((tab) => tab.tabAmountDue !== 0).length
                   }
                   className="pb-2"
                   onSelect={() => setSelectedCustomerId(profile._id)}
@@ -85,9 +90,9 @@ export function Home() {
           </div>
         </div>
         {/*right panel on desktop */}
-        <div className="flex flex-col flex-1 hidden md:block pl-4 pr-2">
+        <div className="md:flex flex-col flex-1 hidden pl-4 pr-2 min-h-0">
           {/*OVERALL CREDIT AND ACTIVE TABS CARD */}
-          <div className=" pt-12 pb-3">
+          <div className="shrink-0 pt-12 pb-3">
             <Card className="bg-destructive text-destructive-foreground">
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2">
@@ -114,29 +119,37 @@ export function Home() {
             </Card>
           </div>
           {/*SELECTED CUSTOMER INFO */}
-          <div>
-            {/*CUSTOMER STATS/DETAILS*/}
-            <div className="flex justify-between items-center pb-2">
-              {/*NAME */}
-              <span className="text-3xl font-bold">
-                {selectedCustomer.name}
-              </span>
-              {/*CUSTOMER DEBT */}
-              <div className="flex flex-col items-center">
-                <span>Total Unpaid</span>
-                <span className="text-2xl text-destructive font-semibold">
-                  Ksh {selectedCustomer.debtorAmountDue}
+          <div className="flex flex-col flex-1 min-h-0 ">
+            <div className="flex justify-between items-center pb-3">
+              {/*CUSTOMER STATS/DETAILS*/}
+              <div className="flex justify-between items-center pb-2 pr-3">
+                {/*NAME */}
+                <span className="text-3xl font-bold">
+                  {selectedCustomer.name}
                 </span>
               </div>
+
+              <div className="flex gap-7 items-center justify-center">
+                {/*CUSTOMER DEBT */}
+                <div className="flex flex-col items-center">
+                  <span>Total Unpaid</span>
+                  <span className="text-2xl text-destructive font-semibold">
+                    Ksh {selectedCustomer.debtorAmountDue}
+                  </span>
+                </div>
+                {/*ADD DEBT BUTTON */}
+                <Button size="lg">
+                  <Plus /> Add Debt
+                </Button>
+              </div>
             </div>
+
             {/*DEBT CARD */}
-            <div>
-              <div className="pb-4">
-                <DebtCard></DebtCard>
-              </div>
-              <div className="pb-2">
-                <DebtCard></DebtCard>
-              </div>
+            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-4 pb-4 ">
+              {selectedCustomer?.tabs?.map((tab) => {
+                console.log(tab);
+                return <DebtCard tab={tab} key={tab._id}></DebtCard>;
+              })}
             </div>
           </div>
         </div>

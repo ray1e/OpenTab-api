@@ -6,25 +6,49 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronDownIcon } from "lucide-react";
+import { MoreHorizontalIcon } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
-const DebtCard = () => {
+const DebtCard = ({ tab }) => {
   return (
-    <Card className="w-full p-0 transition-transform duration-200 ease-out hover:scale-102">
+    <Card className="w-full p-0 shrink-0">
       <CardContent className="p-0">
         <Collapsible>
           <CollapsibleTrigger
             render={
-              <Button variant="ghost" className="w-full h-auto py-4 px-5">
+              <Button
+                variant="ghost"
+                className="w-full h-auto py-4 px-5 rounded-b-none bg-clip-border! hover:bg-accent/40 data-panel-open:bg-accent/40"
+              >
                 <span className="flex justify-between items-center w-full">
                   <span className="flex flex-col items-start justify-center">
-                    <span className="text-lg">12th October 2026</span>
-                    <span>6 items</span>
+                    <span className="text-lg">{tab.dateTaken}</span>
+                    <span>
+                      {tab.items.length}{" "}
+                      {tab.items.length > 1 ? "items" : "item"}
+                    </span>
                   </span>
 
                   <span className="flex gap-2 items-center">
                     <span className="flex flex-col">
                       <span>Unpaid amount</span>
-                      <span className="text-xl text-destructive">Ksh 5,0000</span>
+                      <span className="text-xl text-destructive">
+                        {tab.tabAmountDue}
+                      </span>
                     </span>
 
                     <ChevronDownIcon className="group-data-panel-open/button:rotate-180" />
@@ -33,6 +57,54 @@ const DebtCard = () => {
               </Button>
             }
           />
+          <CollapsibleContent className="bg-accent/40 px-5">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Quantity</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tab.items.map((item) => {
+                  return (
+                    <TableRow key={item._id}>
+                      <TableCell className="font-medium">
+                        {item.itemName}
+                      </TableCell>
+                      <TableCell>{item.itemQuantity}</TableCell>
+                      <TableCell>{item.itemPrice}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                              >
+                                <MoreHorizontalIcon />
+                                <span className="sr-only">Open menu</span>
+                              </Button>
+                            }
+                          />
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive">
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CollapsibleContent>
         </Collapsible>
       </CardContent>
     </Card>

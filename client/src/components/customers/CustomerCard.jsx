@@ -21,7 +21,7 @@ const CustomerCard = ({
         role="button"
         tabIndex={0}
         onClick={onSelect}
-        className="transition-transform duration-200 ease-out hover:scale-105"
+        className="transition-transform duration-200 ease-out hover:scale-102"
       >
         <CardContent>
           <div className="flex justify-between">
@@ -32,7 +32,7 @@ const CustomerCard = ({
           </div>
           <div>
             <span className="text-sm font-medium">
-              {activeTabs} unpaid {activeTabs > 1 ? "tabs" : "tab"}
+              {activeTabs} unpaid {activeTabs !== 1 ? "tabs" : "tab"}
             </span>
           </div>
         </CardContent>
