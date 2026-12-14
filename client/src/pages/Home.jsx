@@ -130,6 +130,10 @@ export function Home() {
 
           {/*CUSTOMER LIST */}
           <div className="pb-4 flex flex-col flex-1 min-h-0 overflow-y-auto px-2 min-w-75">
+            {/*CUSTOMER COUNT */}
+            <div className="pl-6 pb-2">
+              <span className="text-sm font-light">(40 customers found)</span>
+            </div>
             {mockDebtProfilesResponse.data.debtorProfiles.map((profile) => {
               return (
                 <CustomerCard
