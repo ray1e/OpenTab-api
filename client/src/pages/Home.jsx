@@ -7,6 +7,15 @@ import { Card, CardContent } from "@/components/ui/card.jsx";
 import { Input } from "@/components/ui/input.jsx";
 import { Search } from "lucide-react";
 import { Field, FieldLabel } from "@/components/ui/field.jsx";
+import { cn } from "cn";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
@@ -14,18 +23,28 @@ import Tab from "@/components/customers/Tab.jsx";
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [customerSortMethod, setCustomerSetMethod] =
+    useState("recent activity");
 
   const selectedCustomer =
     selectedCustomerId &&
     mockDebtProfilesResponse.data.debtorProfiles.find(
       (profile) => profile._id === selectedCustomerId,
     );
-  console.log(selectedCustomer);
+
+  const items = [
+    { label: "Unpaid debts: High to Low", value: "unpaid debts: High to Low" },
+    { label: "Unpaid debts: Low to High", value: "unpaid debts: Low to High" },
+    { label: "Balance: High to Low", value: "balance: High to Low" },
+    { label: "Balance: Low to High", value: "balance: Low to High" },
+    { label: "Recent Activity", value: "recent activity" },
+    { label: "Customer: A-Z", value: "Customer: A-Z" },
+  ];
 
   const handleTabClick = (label) => setCustomerFilter(label);
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-dvh flex flex-col">
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
         {/*MENU BUTTON */}
@@ -38,10 +57,15 @@ export function Home() {
           <span className="font-extrabold text-xl font-serif italic">Tab</span>
         </div>
       </div>
-      <div className="h-full flex">
-        {/*left-panel on desktops */}
-        <div className="flex min-w-75 flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto">
-          {/*TITLE */}
+      <div className="min-h-0 flex flex-1">
+        {/*left-panel  */}
+        <div
+          className={cn(
+            selectedCustomerId ? "hidden md:block" : "md:block",
+            "min-w-75 md:flex flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto",
+          )}
+        >
+          {/*SEARCH BAR */}
           <div className="pb-2 px-2 pt-2 flex relative">
             <Search size={16} className="absolute bottom-1 top-5.5 left-5" />
             <Input
@@ -53,6 +77,36 @@ export function Home() {
             <Button className="absolute right-3 bottom-1 top-3.5 rounded-full">
               Search
             </Button>
+          </div>
+
+          <div className="flex items-center text-sm  cursor-pointer">
+            <Select
+              items={items}
+              className=" border-0 outline-0 hover:text-primary"
+            >
+              <SelectTrigger
+                className={cn(
+                  "group data-popup-open:bg-accent rounded-sm w-fit not-data-popup-open:hover:[&_svg]:text-primary cursor-pointer font-medium  px-2 bg-transparent border-0 outline-0 focus-visible:border-0",
+                )}
+              >
+                <span className="font-bold group-not-data-popup-open:group-hover:text-primary">
+                  Sort by:
+                </span>
+                <SelectValue
+                  placeholder="Recent activity"
+                  className="group-not-data-popup-open:group-hover:text-primary"
+                />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  {items.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </div>
 
           {/*TABS */}
@@ -72,10 +126,10 @@ export function Home() {
               onClick={() => handleTabClick("Settled")}
               className={`px-4 ${customerFilter === "Settled" ? "bg-secondary" : ""}`}
             />
-            
           </div>
+
           {/*CUSTOMER LIST */}
-          <div className="pb-4 flex-1 min-h-0 overflow-y-auto px-2 min-w-75">
+          <div className="pb-4 flex flex-col flex-1 min-h-0 overflow-y-auto px-2 min-w-75">
             {mockDebtProfilesResponse.data.debtorProfiles.map((profile) => {
               return (
                 <CustomerCard
@@ -100,12 +154,17 @@ export function Home() {
           </div>
         </div>
         {/*right panel on desktop */}
-        <div className="md:flex flex-col flex-1 hidden pl-4 pr-2 min-h-0">
+        <div
+          className={cn(
+            selectedCustomerId ? "block" : "hidden",
+            "md:flex flex-col flex-1 pl-4 pr-2 min-h-0",
+          )}
+        >
           {/*OVERALL CREDIT AND ACTIVE TABS CARD */}
           <div className="shrink-0 pt-2 pb-3">
             <Card className="bg-destructive text-destructive-foreground">
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2">
+                <div className="grid grid-cols-2">
                   {/*OUTSTANDING DEBT */}
                   <div className="flex flex-col pl-5">
                     <span className="text-sm text-destructive-foreground/80">
