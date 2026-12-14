@@ -33,18 +33,18 @@ export function Home() {
     );
 
   const items = [
+    { label: "Recent Activity", value: "recent activity" },
+    { label: "Customer: A-Z", value: "Customer: A-Z" },
     { label: "Unpaid debts: High to Low", value: "unpaid debts: High to Low" },
     { label: "Unpaid debts: Low to High", value: "unpaid debts: Low to High" },
     { label: "Balance: High to Low", value: "balance: High to Low" },
     { label: "Balance: Low to High", value: "balance: Low to High" },
-    { label: "Recent Activity", value: "recent activity" },
-    { label: "Customer: A-Z", value: "Customer: A-Z" },
   ];
 
   const handleTabClick = (label) => setCustomerFilter(label);
 
   return (
-    <div className="h-dvh flex flex-col">
+    <div className="h-dvh flex flex-col overflow-hidden">
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
         {/*MENU BUTTON */}
@@ -57,12 +57,12 @@ export function Home() {
           <span className="font-extrabold text-xl font-serif italic">Tab</span>
         </div>
       </div>
-      <div className="min-h-0 flex flex-1">
+      <div className="min-h-0 flex flex-1 overflow-x-auto">
         {/*left-panel  */}
         <div
           className={cn(
-            selectedCustomerId ? "hidden md:block" : "md:block",
-            "min-w-75 md:flex flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto",
+            selectedCustomerId ? "hidden md:flex" : "flex",
+            " min-w-75 md:flex flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto",
           )}
         >
           {/*SEARCH BAR */}
@@ -110,7 +110,7 @@ export function Home() {
           </div>
 
           {/*TABS */}
-          <div className="flex gap-4 justify-center items-center w-full pb-1">
+          <div className="flex gap-2 md:gap-4 justify-center items-center w-full pb-1">
             <Tab
               label="All"
               onClick={() => handleTabClick("All")}
@@ -129,9 +129,9 @@ export function Home() {
           </div>
 
           {/*CUSTOMER LIST */}
-          <div className="pb-4 flex flex-col flex-1 min-h-0 overflow-y-auto px-2 min-w-75">
+          <div className="pb-4 flex flex-col flex-1 min-h-0 overflow-y-auto px-2">
             {/*CUSTOMER COUNT */}
-            <div className="pl-6 pb-2">
+            <div className="pb-2 self-center">
               <span className="text-sm font-light">(40 customers found)</span>
             </div>
             {mockDebtProfilesResponse.data.debtorProfiles.map((profile) => {
@@ -145,6 +145,7 @@ export function Home() {
                   }
                   className="pb-2"
                   onSelect={() => setSelectedCustomerId(profile._id)}
+                  isSelected={selectedCustomerId === profile._id}
                 ></CustomerCard>
               );
             })}
@@ -161,7 +162,7 @@ export function Home() {
         <div
           className={cn(
             selectedCustomerId ? "block" : "hidden",
-            "md:flex flex-col flex-1 pl-4 pr-2 min-h-0",
+            "md:flex flex-col flex-1 pl-4 pr-2 min-h-0 min-w-75",
           )}
         >
           {/*OVERALL CREDIT AND ACTIVE TABS CARD */}

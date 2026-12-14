@@ -36,18 +36,18 @@ const DebtCard = ({ tab }) => {
               >
                 <span className="flex justify-between items-center w-full">
                   <span className="flex flex-col items-start justify-center">
-                    <span className="text-base">{tab.dateTaken}</span>
+                    <span className="text-sm">{tab.dateTaken}</span>
                     <span>
                       {tab.items.length}{" "}
                       {tab.items.length > 1 ? "items" : "item"}
                     </span>
                   </span>
 
-                  <span className="flex gap-2 items-center">
+                  <span className="flex gap-8 items-center">
                     <span className="flex flex-col">
                       <span>Unpaid amount</span>
-                      <span className="text-xl text-destructive">
-                        {tab.tabAmountDue}
+                      <span className="text-base text-destructive">
+                        Ksh. {tab.tabAmountDue}
                       </span>
                     </span>
 

@@ -8,12 +8,15 @@ import {
   CardTitle,
 } from "../ui/card.jsx";
 
+import { cn } from "cn";
+
 const CustomerCard = ({
   customerName,
   amount,
   activeTabs,
   className,
   onSelect,
+  isSelected,
 }) => {
   return (
     <div className={className}>
@@ -21,7 +24,7 @@ const CustomerCard = ({
         role="button"
         tabIndex={0}
         onClick={onSelect}
-        className="transition-transform duration-200 ease-out hover:scale-102 cursor-pointer"
+        className={cn(isSelected ? "border-2 border-secondary scale-102": "" ,"transition-transform duration-200 ease-out hover:scale-102 cursor-pointer")}
       >
         <CardContent>
           <div className="flex justify-between">
