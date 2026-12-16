@@ -19,6 +19,7 @@ import {
 
 import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
+import AddCustomerModal from "@/components/customers/AddCustomerModal.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -45,6 +46,11 @@ export function Home() {
 
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
+      {/*BACKDROP BLUR z-50*/}
+      <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+        <AddCustomerModal/>
+      </div>
+
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
         {/*MENU BUTTON */}
@@ -57,6 +63,7 @@ export function Home() {
           <span className="font-extrabold text-xl font-serif italic">Tab</span>
         </div>
       </div>
+      
       <div className="min-h-0 flex flex-1 overflow-x-auto">
         {/*left-panel  */}
         <div
