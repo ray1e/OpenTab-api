@@ -19,25 +19,41 @@ import { Input } from "../ui/input.jsx";
 import { Button } from "../ui/button.jsx";
 import { addNewCustomerSchema } from "../../../schemas/customer.schema.js";
 import DatePicker from "react-datepicker";
-//import "react-datepicker/dist/react-datepicker.css";
+import { useWatch } from "react-hook-form";
+import { addItemSchema } from "../../../schemas/customer.schema.js";
 
-const AddCustomerModal = () => {
+const AddCustomerModal = ({onCancel}) => {
   const addCustomerForm = useForm({
     resolver: zodResolver(addNewCustomerSchema),
     defaultValues: {
       name: "",
-      phoneNumber: "",
+      phoneNumber: null,
       dateTaken: "",
+      itemName: "",
+      itemQuantity: "",
+      itemPrice: "",
     },
+    mode: "onChange",
   });
+
+  const [itemName, itemPrice, itemQuantity] = useWatch({
+    control: addCustomerForm.control,
+    name: ["itemName", "itemPrice", "itemQuantity"],
+  });
+
+  const isItemValid = addItemSchema.safeParse({
+    itemName,
+    itemPrice,
+    itemQuantity,
+  }).success;
 
   const onSubmit = (data) => console.log(data);
   return (
-    <Card className="w-1/3 h-fit bg-popover shadow-xl ring-1 ring-border">
+    <Card className="md:w-1/3 md:h-2/3 w-4/5 h-3/5 min-h-0 bg-popover shadow-xl ring-1 ring-border">
       <CardHeader className="items-center justify-center ">
         <CardTitle className="font-bold">New Customer</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="overflow-y-auto flex-1">
         <form
           id="add-new-customer"
           onSubmit={addCustomerForm.handleSubmit(onSubmit)}
@@ -97,64 +113,88 @@ const AddCustomerModal = () => {
                       <DatePicker
                         showIcon
                         toggleCalendarOnIconClick
-                        selected={field.value}
-                        onChange={field.onChange}
+                        // convert date to date object
+                        selected={field.value ? new Date(field.value) : null}
+                        //convert date back to ISO string
+                        onChange={(date) => {
+                          field.onChange(date ? date.toISOString() : "");
+                        }}
+                        dateFormat="yyyy-MM-dd h:mm aa"
+                        className="border border-border rounded-lg"
+                        placeholderText="Select date"
+                        maxDate={new Date()}
                       />
                     </Field>
                   )}
                 />
+                <div>
+                  <Controller
+                    name="itemName"
+                    control={addCustomerForm.control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="item-name">Item Name</FieldLabel>
+                        <Input
+                          {...field}
+                          id="item-name"
+                          aria-invalid={fieldState.invalid}
+                          placeholder=""
+                          autoComplete="off"
+                        />
+                      </Field>
+                    )}
+                  />
+                  <div className="flex gap-2">
+                    <Controller
+                      name="itemQuantity"
+                      control={addCustomerForm.control}
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor="item-quantity">
+                            Item Quantity
+                          </FieldLabel>
+                          <Input
+                            {...field}
+                            id="item-quantity"
+                            aria-invalid={fieldState.invalid}
+                            placeholder=""
+                            autoComplete="off"
+                          />
+                        </Field>
+                      )}
+                    />
+                    <Controller
+                      name="itemPrice"
+                      control={addCustomerForm.control}
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor="item-price">
+                            Item Price
+                          </FieldLabel>
+                          <Input
+                            {...field}
+                            id="item-price"
+                            aria-invalid={fieldState.invalid}
+                            placeholder=""
+                            autoComplete="off"
+                          />
+                        </Field>
+                      )}
+                    />
+                  </div>
 
-                <Controller
-                  name="itemName"
-                  control={addCustomerForm.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="item-name">Item Name</FieldLabel>
-                      <Input
-                        {...field}
-                        id="item-name"
-                        aria-invalid={fieldState.invalid}
-                        placeholder=""
-                        autoComplete="off"
-                      />
-                    </Field>
-                  )}
-                />
-                <div className="flex gap-2">
-                  <Controller
-                    name="itemQuantity"
-                    control={addCustomerForm.control}
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="item-quantity">
-                          Item Quantity
-                        </FieldLabel>
-                        <Input
-                          {...field}
-                          id="item-quantity"
-                          aria-invalid={fieldState.invalid}
-                          placeholder=""
-                          autoComplete="off"
-                        />
-                      </Field>
-                    )}
-                  />
-                  <Controller
-                    name="itemPrice"
-                    control={addCustomerForm.control}
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="item-price">Item Price</FieldLabel>
-                        <Input
-                          {...field}
-                          id="item-price"
-                          aria-invalid={fieldState.invalid}
-                          placeholder=""
-                          autoComplete="off"
-                        />
-                      </Field>
-                    )}
-                  />
+                  <div className="pt-3">
+                    {
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={!isItemValid}
+                        className={`${isItemValid ? "cursor-pointer" : "cursor-not-allowed"}`}
+                      >
+                        add item
+                      </Button>
+                    }
+                  </div>
                 </div>
               </FieldGroup>
             </FieldSet>
@@ -167,9 +207,9 @@ const AddCustomerModal = () => {
             className="rounded-lg"
             type="button"
             variant="outline"
-            onClick={() => addCustomerForm.reset()}
+            onClick={onCancel}
           >
-            Reset
+            Cancel
           </Button>
           <Button type="submit" form="add-new-customer">
             Submit

@@ -26,6 +26,7 @@ export function Home() {
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [customerSortMethod, setCustomerSetMethod] =
     useState("recent activity");
+  const [addCustomerSelected, setAddCustomerSelected] = useState(false)
 
   const selectedCustomer =
     selectedCustomerId &&
@@ -47,9 +48,9 @@ export function Home() {
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
       {/*BACKDROP BLUR z-50*/}
-      <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-        <AddCustomerModal/>
-      </div>
+      {addCustomerSelected && <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+        <AddCustomerModal onCancel={() => setAddCustomerSelected(false)}/>
+      </div>}
 
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
@@ -159,7 +160,7 @@ export function Home() {
           </div>
           {/*NEW CUSTOMER BUTTON*/}
           <div className="flex items-center justify-center">
-            <Button size="lg" className="w-full">
+            <Button size="lg" className="w-full" onClick={() => {setAddCustomerSelected(true)}}>
               <Plus />
               New Customer
             </Button>

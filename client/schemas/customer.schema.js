@@ -32,16 +32,18 @@ const itemPrice = z.coerce
   .number()
   .min(1, { message: "Item price must be greater than 0" });
 
-const itemQuantity = z.coerce.number()
+const itemQuantity = z.coerce
+  .number()
   .min(1, { message: "Item quantity must be greater than 0" });
 
-const dateTaken = z.string().min(1, { message: "Date taken is required" });
+const dateTaken = z.iso.datetime(1, { message: "Date taken is required" });
 
-export const addNewCustomerSchema = z.object({
-  name,
-  phoneNumber,
-  dateTaken,
-  itemName,
-  itemQuantity,
-  itemPrice,
-});
+export const addItemSchema = z.object({ itemName, itemPrice, itemQuantity });
+
+export const addNewCustomerSchema = z
+  .object({
+    name,
+    phoneNumber,
+    dateTaken,
+  })
+  .safeExtend(addItemSchema.shape);
