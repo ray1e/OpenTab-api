@@ -21,6 +21,11 @@ import { Button } from "../ui/button.jsx";
 import { addNewCustomerSchema } from "../../../schemas/customer.schema.js";
 import DatePicker from "react-datepicker";
 import { Trash, Plus } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const AddCustomerModal = ({ onCancel }) => {
   const addCustomerForm = useForm({
@@ -149,17 +154,26 @@ const AddCustomerModal = ({ onCancel }) => {
                         <span className="text-sm font-bold">
                           item {index + 1}
                         </span>
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          className=" right-0 top-0.5 hover:bg-destructive/10 "
-                          disabled={formValues.items.length <= 1}
-                          onClick={() => {
-                            remove(index);
-                          }}
-                        >
-                          <Trash className="text-destructive" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                type="button"
+                                className="hover:bg-destructive/10 rounded-full"
+                                disabled={formValues.items.length <= 1}
+                                onClick={() => {
+                                  remove(index);
+                                }}
+                              >
+                                <Trash className="text-destructive" />
+                              </Button>
+                            }
+                          />
+                          <TooltipContent>
+                            <p>Remove item</p>
+                          </TooltipContent>
+                        </Tooltip>
                       </FieldLegend>
                       <FieldGroup>
                         <div>
@@ -263,7 +277,7 @@ const AddCustomerModal = ({ onCancel }) => {
                     }
                     className="w-fit gap-1"
                   >
-                    <Plus/>
+                    <Plus />
                     add item
                   </Button>
                 }
