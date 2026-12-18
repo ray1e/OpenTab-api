@@ -20,6 +20,7 @@ import {
 import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
 import AddCustomerModal from "@/components/customers/AddCustomerModal.jsx";
+import AddDebtModal from "@/components/customers/AddDebtModal.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -27,6 +28,7 @@ export function Home() {
   const [customerSortMethod, setCustomerSetMethod] =
     useState("recent activity");
   const [addCustomerSelected, setAddCustomerSelected] = useState(false)
+  const [debtModalOpen, setDebtModalOpen] = useState(false)
 
   const selectedCustomer =
     selectedCustomerId &&
@@ -49,7 +51,11 @@ export function Home() {
     <div className="h-dvh flex flex-col overflow-hidden">
       {/*BACKDROP BLUR z-50*/}
       {addCustomerSelected && <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-        <AddCustomerModal onCancel={() => setAddCustomerSelected(false)}/>
+        <AddCustomerModal onClose={() => setAddCustomerSelected(false)}/>
+      </div>}
+
+      {debtModalOpen && <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+        <AddDebtModal onClose={() => setDebtModalOpen(false)}/>
       </div>}
 
       {/*TOP BAR */}
@@ -220,7 +226,7 @@ export function Home() {
                   </span>
                 </div>
                 {/*ADD DEBT BUTTON */}
-                <Button size="lg">
+                <Button size="lg" type="button" onClick={() => {setDebtModalOpen(true)}}>
                   <Plus /> Add Debt
                 </Button>
               </div>

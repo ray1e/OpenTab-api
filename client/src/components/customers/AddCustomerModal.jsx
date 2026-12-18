@@ -26,8 +26,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { X } from "lucide-react";
 
-const AddCustomerModal = ({ onCancel }) => {
+const AddCustomerModal = ({ onClose }) => {
   const addCustomerForm = useForm({
     resolver: zodResolver(addNewCustomerSchema),
     defaultValues: {
@@ -53,8 +54,16 @@ const AddCustomerModal = ({ onCancel }) => {
   const onSubmit = (data) => console.log(data);
   return (
     <Card className="md:w-1/3 md:h-2/3 w-4/5 h-3/5 min-h-0 bg-popover shadow-xl ring-1 ring-border">
-      <CardHeader className="items-center justify-center ">
+      <CardHeader className="relative flex items-center justify-center">
         <CardTitle className="font-bold">New Customer</CardTitle>
+        <Button
+          variant="ghost"
+          type="button"
+          className="absolute right-4 top-1/2 -translate-y-1/2 hover:bg-destructive/10 rounded-full"
+          onClick={onClose}
+        >
+          <X />
+        </Button>
       </CardHeader>
       <CardContent className="overflow-y-auto flex-1">
         <form
@@ -292,7 +301,7 @@ const AddCustomerModal = ({ onCancel }) => {
             className="rounded-lg"
             type="button"
             variant="outline"
-            onClick={onCancel}
+            onClick={onClose}
           >
             Cancel
           </Button>
