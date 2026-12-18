@@ -1,4 +1,4 @@
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Card,
@@ -14,38 +14,36 @@ import {
   FieldSet,
   FieldLegend,
   FieldSeparator,
+  FieldError,
 } from "../ui/field.jsx";
 import { Input } from "../ui/input.jsx";
 import { Button } from "../ui/button.jsx";
 import { addNewCustomerSchema } from "../../../schemas/customer.schema.js";
 import DatePicker from "react-datepicker";
-import { useWatch } from "react-hook-form";
-import { addItemSchema } from "../../../schemas/customer.schema.js";
+import { Trash, Plus } from "lucide-react";
 
-const AddCustomerModal = ({onCancel}) => {
+const AddCustomerModal = ({ onCancel }) => {
   const addCustomerForm = useForm({
     resolver: zodResolver(addNewCustomerSchema),
     defaultValues: {
       name: "",
-      phoneNumber: null,
-      dateTaken: "",
-      itemName: "",
-      itemQuantity: "",
-      itemPrice: "",
+      phoneNumber: "",
+      dateTaken: new Date().toISOString(),
+      items: [{ itemName: "", itemQuantity: 1, itemPrice: 1 }],
     },
-    mode: "onChange",
+    mode: "onSubmit",
   });
 
-  const [itemName, itemPrice, itemQuantity] = useWatch({
+  const formValues = addCustomerForm.getValues();
+  console.log("values", addCustomerForm.getValues());
+
+  const errors = addCustomerForm.formState.errors;
+  console.log("errors", errors);
+
+  const { fields, append, remove } = useFieldArray({
+    name: "items",
     control: addCustomerForm.control,
-    name: ["itemName", "itemPrice", "itemQuantity"],
   });
-
-  const isItemValid = addItemSchema.safeParse({
-    itemName,
-    itemPrice,
-    itemQuantity,
-  }).success;
 
   const onSubmit = (data) => console.log(data);
   return (
@@ -76,7 +74,11 @@ const AddCustomerModal = ({onCancel}) => {
                         aria-invalid={fieldState.invalid}
                         placeholder=""
                         autoComplete="off"
+                        value={field.value}
                       />
+                      {errors.name && (
+                        <FieldError>Enter a valid name</FieldError>
+                      )}
                     </Field>
                   )}
                 />
@@ -86,7 +88,7 @@ const AddCustomerModal = ({onCancel}) => {
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor="phone-number">
-                        Phone Number
+                        Phone Number (optional)
                       </FieldLabel>
                       <Input
                         {...field}
@@ -94,7 +96,11 @@ const AddCustomerModal = ({onCancel}) => {
                         aria-invalid={fieldState.invalid}
                         placeholder=""
                         autoComplete="off"
+                        value={field.value}
                       />
+                      {errors.phoneNumber && (
+                        <FieldError>Enter a valid phone number</FieldError>
+                      )}
                     </Field>
                   )}
                 />
@@ -103,7 +109,7 @@ const AddCustomerModal = ({onCancel}) => {
             <FieldSeparator />
             <FieldSet>
               <FieldLegend>Debt Details</FieldLegend>
-              <FieldGroup>
+              <FieldGroup className="gap-2">
                 <Controller
                   name="dateTaken"
                   control={addCustomerForm.control}
@@ -111,91 +117,156 @@ const AddCustomerModal = ({onCancel}) => {
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor="date-taken">DateTaken</FieldLabel>
                       <DatePicker
+                        placeholderText="Select date"
                         showIcon
                         toggleCalendarOnIconClick
                         // convert date to date object
                         selected={field.value ? new Date(field.value) : null}
                         //convert date back to ISO string
                         onChange={(date) => {
+                          console.log("date", date);
                           field.onChange(date ? date.toISOString() : "");
                         }}
                         dateFormat="yyyy-MM-dd h:mm aa"
                         className="border border-border rounded-lg"
-                        placeholderText="Select date"
                         maxDate={new Date()}
+                        showYearDropdown
+                        scrollableYearDropdown
+                        showTimeInput
+                        timeInputLabel="Time:"
                       />
+                      {errors.dateTaken && (
+                        <FieldError>Enter a valid date</FieldError>
+                      )}
                     </Field>
                   )}
                 />
-                <div>
-                  <Controller
-                    name="itemName"
-                    control={addCustomerForm.control}
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="item-name">Item Name</FieldLabel>
-                        <Input
-                          {...field}
-                          id="item-name"
-                          aria-invalid={fieldState.invalid}
-                          placeholder=""
-                          autoComplete="off"
-                        />
-                      </Field>
-                    )}
-                  />
-                  <div className="flex gap-2">
-                    <Controller
-                      name="itemQuantity"
-                      control={addCustomerForm.control}
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="item-quantity">
-                            Item Quantity
-                          </FieldLabel>
-                          <Input
-                            {...field}
-                            id="item-quantity"
-                            aria-invalid={fieldState.invalid}
-                            placeholder=""
-                            autoComplete="off"
-                          />
-                        </Field>
-                      )}
-                    />
-                    <Controller
-                      name="itemPrice"
-                      control={addCustomerForm.control}
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="item-price">
-                            Item Price
-                          </FieldLabel>
-                          <Input
-                            {...field}
-                            id="item-price"
-                            aria-invalid={fieldState.invalid}
-                            placeholder=""
-                            autoComplete="off"
-                          />
-                        </Field>
-                      )}
-                    />
-                  </div>
 
-                  <div className="pt-3">
-                    {
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={!isItemValid}
-                        className={`${isItemValid ? "cursor-pointer" : "cursor-not-allowed"}`}
-                      >
-                        add item
-                      </Button>
+                {fields.map((field, index) => {
+                  return (
+                    <FieldSet key={field.id} className="mb-2">
+                      <FieldLegend className="mb-0 flex items-center justify-between w-full">
+                        <span className="text-sm font-bold">
+                          item {index + 1}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          type="button"
+                          className=" right-0 top-0.5 hover:bg-destructive/10 "
+                          disabled={formValues.items.length <= 1}
+                          onClick={() => {
+                            remove(index);
+                          }}
+                        >
+                          <Trash className="text-destructive" />
+                        </Button>
+                      </FieldLegend>
+                      <FieldGroup>
+                        <div>
+                          <Controller
+                            name={`items.${index}.itemName`}
+                            control={addCustomerForm.control}
+                            render={({ field, fieldState }) => (
+                              <Field data-invalid={fieldState.invalid}>
+                                <div className="flex justify-between">
+                                  <FieldLabel htmlFor="item-name">
+                                    Item Name
+                                  </FieldLabel>
+                                </div>
+
+                                <Input
+                                  {...field}
+                                  id="item-name"
+                                  aria-invalid={fieldState.invalid}
+                                  placeholder=""
+                                  autoComplete="off"
+                                  value={field.value}
+                                />
+
+                                {errors?.items?.[index]?.itemName && (
+                                  <FieldError>
+                                    Enter a valid item name
+                                  </FieldError>
+                                )}
+                              </Field>
+                            )}
+                          />
+                        </div>
+
+                        <div className="flex gap-2">
+                          <Controller
+                            name={`items.${index}.itemQuantity`}
+                            control={addCustomerForm.control}
+                            render={({ field, fieldState }) => (
+                              <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor="item-quantity">
+                                  Item Quantity
+                                </FieldLabel>
+                                <Input
+                                  {...field}
+                                  id="item-quantity"
+                                  aria-invalid={fieldState.invalid}
+                                  placeholder=""
+                                  autoComplete="off"
+                                  type="number"
+                                  value={field.value}
+                                />
+                                {errors?.items?.[index]?.itemQuantity && (
+                                  <FieldError>
+                                    Enter a valid item quantity
+                                  </FieldError>
+                                )}
+                              </Field>
+                            )}
+                          />
+                          <Controller
+                            name={`items.${index}.itemPrice`}
+                            control={addCustomerForm.control}
+                            render={({ field, fieldState }) => (
+                              <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor="item-price">
+                                  Item Price
+                                </FieldLabel>
+                                <Input
+                                  {...field}
+                                  id="item-price"
+                                  aria-invalid={fieldState.invalid}
+                                  placeholder=""
+                                  autoComplete="off"
+                                  type="number"
+                                  value={field.value}
+                                />
+                                {errors?.items?.[index]?.itemPrice && (
+                                  <FieldError>
+                                    Enter a valid item price
+                                  </FieldError>
+                                )}
+                              </Field>
+                            )}
+                          />
+                        </div>
+                      </FieldGroup>
+                    </FieldSet>
+                  );
+                })}
+
+                {
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      append({
+                        itemName: "",
+                        itemQuantity: 1,
+                        itemPrice: 1,
+                      })
                     }
-                  </div>
-                </div>
+                    className="w-fit gap-1"
+                  >
+                    <Plus/>
+                    add item
+                  </Button>
+                }
               </FieldGroup>
             </FieldSet>
           </FieldGroup>

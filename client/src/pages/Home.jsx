@@ -79,7 +79,7 @@ export function Home() {
             <Input
               id="input-button-group"
               placeholder="Search customers"
-              className="h-11 rounded-full  bg-accent/90 focus-visible:ring-0 pl-8"
+              className="h-11 rounded-full  bg-accent/90 focus-visible:ring-0 focus:ring-0 pl-8"
             />
 
             <Button className="absolute right-3 bottom-1 top-3.5 rounded-full">
