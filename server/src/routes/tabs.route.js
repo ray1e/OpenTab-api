@@ -1,7 +1,6 @@
 import { Router } from "express";
 import {
   addNewTab,
-  updateTab,
   deactivateTab,
   deleteTab,
   deleteManyTabs,
@@ -12,92 +11,83 @@ import {
   unpayItems,
   updateItem,
   countActiveTabs,
+  getAllDebtorTabs,
 } from "../controllers/tab.controller.js";
 import { validate } from "../middlewares/validation.middleware.js";
 import {
-  tabUpdateBodySchema,
-  tabIdParamsSchema,
-  tabItemParamsSchema,
-  tabIdsArraySchema,
+  tabIdSchema,
+  deleteItemSchema,
+  updateItemParamsSchema,
+  deleteMultipleTabsBodySchema,
   addItemsBodySchema,
-  itemIdsArraySchema,
-  markItemsPaidBodySchema,
+  deleteMultipleItemsBodySchema,
+  unPayItemsBodySchema,
+  payItemsBodySchema,
   updateItemsBodySchema,
-  tabForExistingDebtSchema,
+  addNewTabBodySchema,
 } from "../schemas/tab.schema.js";
 
 const tabsRouter = Router();
 
 // add a tab
-tabsRouter.post("/", validate({ body: tabForExistingDebtSchema }), addNewTab);
+tabsRouter.post("/", validate({ body: addNewTabBodySchema }), addNewTab);
 
 //mark a tab as paid
 tabsRouter.patch(
   "/:tabId/pay",
-  validate({ params: tabIdParamsSchema }),
+  validate({ params: tabIdSchema }),
   deactivateTab
 );
 
-// update a tab
-tabsRouter.patch(
-  "/:tabId",
-  validate({ body: tabUpdateBodySchema, params: tabIdParamsSchema }),
-  updateTab
-);
-
 // delete a tab
-tabsRouter.delete(
-  "/:tabId",
-  validate({ params: tabIdParamsSchema }),
-  deleteTab
-);
+tabsRouter.delete("/:tabId", validate({ params: tabIdSchema }), deleteTab);
 
 // delete many tabs
 tabsRouter.post(
   "/bulk-delete",
-  validate({ body: tabIdsArraySchema }),
+  validate({ body: deleteMultipleTabsBodySchema }),
   deleteManyTabs
 );
 
 //add items
 tabsRouter.post(
   "/:tabId/items",
-  validate({ body: addItemsBodySchema, params: tabIdParamsSchema }),
+  validate({ body: addItemsBodySchema, params: tabIdSchema }),
   addItems
 );
 
 //delete one item
 tabsRouter.delete(
   "/:tabId/items/:itemId",
-  validate({ params: tabItemParamsSchema }),
+  validate({ params: deleteItemSchema }),
   deleteItem
 );
 
 //delete multiple items
 tabsRouter.post(
   "/:tabId/items/bulk-delete",
-  validate({ body: itemIdsArraySchema, params: tabIdParamsSchema }),
+  validate({ body: deleteMultipleItemsBodySchema, params: tabIdSchema }),
   deleteManyItems
 );
 
 //mark item(s) as paid
 tabsRouter.post(
   "/:tabId/items/pay",
-  validate({ params: tabIdParamsSchema, body: markItemsPaidBodySchema }),
+  validate({ params: tabIdSchema, body: payItemsBodySchema }),
   payItems
 );
 
 //mark item(s) as unpaid
 tabsRouter.post(
   "/:tabId/items/un-pay",
-  validate({ params: tabIdParamsSchema, body: itemIdsArraySchema }),
+  validate({ params: tabIdSchema, body: unPayItemsBodySchema }),
   unpayItems
 );
 
 //update item details
 tabsRouter.patch(
   "/:tabId/items/:itemId",
-  validate({ params: tabItemParamsSchema, body: updateItemsBodySchema }),
+  validate({ params: updateItemParamsSchema, body: updateItemsBodySchema }),
   updateItem
 );
 
@@ -105,5 +95,8 @@ tabsRouter.patch(
 tabsRouter.get("/unpaid-debts", countActiveTabs);
 
 // add route to change datePaid
+
+//get all tabs belonging to a debtor
+tabsRouter.get("/:debtorId", getAllDebtorTabs);
 
 export default tabsRouter;

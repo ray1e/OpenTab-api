@@ -1,6 +1,6 @@
 import request from "supertest";
 import app from "../../app.js";
-import mongoose, { get } from "mongoose";
+import mongoose from "mongoose";
 import {
   reqAddTabs,
   invalidReqAddTabs,
@@ -128,48 +128,6 @@ describe("tab routes", () => {
         expect(tab.tabAmountDue).toBe(0);
       })
     ; */
-  });
-
-  describe("update a tab", () => {
-    beforeEach(async () => {
-      await request(app)
-        .post("/api/v1/debtors")
-        .set("Connection", "close")
-        .send(reqAddDebtor) // add new debtor
-        .set("Content-Type", "application/json");
-
-      const debtorsWithTabsResponse = await request(app).get(
-        "/api/v1/debtors?include=tabs"
-      );
-      tabId = debtorsWithTabsResponse.body.data.debtorProfiles[0].tabs[0]._id; //get tabId of the first tab
-    });
-
-    it("return 200 and the updated tab", async () => {
-      const tabUpdateResponse = await request(app)
-        .patch(`/api/v1/tabs/${tabId}`)
-        .send(reqUpdateTab);
-
-      expect(tabUpdateResponse.status).toBe(200);
-      expect(tabUpdateResponse.body.data).toMatchObject({
-        _id: tabId,
-        dateTaken: "2026-12-01T12:44:10.170Z",
-      });
-    });
-
-    it("return 400 when invalid data type in body is sent", async () => {
-      const res = await request(app)
-        .patch(`/api/v1/tabs/${tabId}`)
-        .send({ dateTaken: "today" }); //invalid data
-      expect(res.status).toBe(400);
-    });
-
-    it("return 400 when trying to overwrite immutable attributes", async () => {
-      const res = await request(app)
-        .patch(`/api/v1/tabs/${tabId}`)
-        .send({ _id: "6acb6912404927495ab19e11" });
-
-      expect(res.status).toBe(400);
-    });
   });
 
   describe("delete a tab", () => {

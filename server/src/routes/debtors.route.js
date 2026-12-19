@@ -1,33 +1,29 @@
 import { Router } from "express";
 import { validate } from "../middlewares/validation.middleware.js";
 import {
-  debtorBodySchema,
-  debtorQuerySchema,
+  addDebtorBodySchema,
+  getAllDebtProfilesQuerySchema,
+  debtorIdSchema
 } from "../schemas/debtor.schema.js";
 import {
   addDebtor,
   getOneDebtProfile,
   getAllDebtProfiles,
 } from "../controllers/debtor.controller.js";
-import { tabBodySchema, tabParamsSchema } from "../schemas/tab.schema.js";
 
 const debtorsRouter = Router();
 
-debtorsRouter.post(
-  "/",
-  validate({ body: debtorBodySchema.and(tabBodySchema) }),
-  addDebtor
-);
+debtorsRouter.post("/", validate({ body: addDebtorBodySchema }), addDebtor);
 
 debtorsRouter.get(
   "/:debtorId/debt-profile",
-  validate({ params: tabParamsSchema }),
+  validate({ params: debtorIdSchema }),
   getOneDebtProfile
 );
 
 debtorsRouter.get(
   "/",
-  validate({ query: debtorQuerySchema }),
+  validate({ query: getAllDebtProfilesQuerySchema }),
   getAllDebtProfiles
 );
 
