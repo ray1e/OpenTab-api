@@ -200,3 +200,40 @@ export const updateDebtorTotals = async ({
     session ? { session } : {}
   );
 };
+
+export const getAllDebtorTabs = async ({ debtorId, page = 1 }) => {
+  const debtorExists = await Debtor.exists({ _id: debtorId });
+  if (!debtorExists) {
+    const error = new Error("Debtor not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const limit = 10;
+  let tabs = await Tab.find({ debtorId })
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .select("-__v")
+    .lean();
+
+  tabs = tabs.map((tab) => {
+    const {
+      totalAmount: tabTotalAmount,
+      paidAmount: tabPaidAmount,
+      amountDue: tabAmountDue,
+    } = calculateTotalsFromItems(tab.items);
+    return { ...tab, tabTotalAmount, tabPaidAmount, tabAmountDue };
+  });
+
+  if (tabs) {
+    const totalTabCount = await Tab.countDocuments({ debtorId });
+    const availablePages = Math.ceil(totalTabCount / limit);
+    const hasNextPage = availablePages > page;
+    const activeTabsCount = await Tab.countDocuments({ debtorId, tabPaid: false });
+    const paidTabsCount = totalTabCount - activeTabsCount;
+    return { tabs, hasNextPage, totalTabCount, activeTabsCount, paidTabsCount };
+  } else {
+    const error = new Error("No tabs found for this debtor");
+    error.statusCode = 404;
+  }
+};

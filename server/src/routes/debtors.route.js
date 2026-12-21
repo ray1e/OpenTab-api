@@ -9,6 +9,7 @@ import {
   addDebtor,
   getOneDebtProfile,
   getAllDebtProfiles,
+  getAllDebtorTabs,
 } from "../controllers/debtor.controller.js";
 
 const debtorsRouter = Router();
@@ -27,4 +28,6 @@ debtorsRouter.get(
   getAllDebtProfiles
 );
 
+//get all tabs belonging to a debtor
+debtorsRouter.get("/:debtorId/tabs",validate({params: debtorIdSchema}), getAllDebtorTabs);
 export default debtorsRouter;

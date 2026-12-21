@@ -11,7 +11,7 @@ import {
   unpayItems,
   updateItem,
   countActiveTabs,
-  getAllDebtorTabs,
+  
 } from "../controllers/tab.controller.js";
 import { validate } from "../middlewares/validation.middleware.js";
 import {
@@ -96,7 +96,6 @@ tabsRouter.get("/unpaid-debts", countActiveTabs);
 
 // add route to change datePaid
 
-//get all tabs belonging to a debtor
-tabsRouter.get("/:debtorId", getAllDebtorTabs);
+
 
 export default tabsRouter;

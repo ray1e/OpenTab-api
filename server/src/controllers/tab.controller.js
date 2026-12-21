@@ -1,6 +1,5 @@
 import {
   addNewTab as addNewTabService,
-  updateTab as updateTabService,
   deactivateTab as deactivateTabService,
   deleteTab as deleteTabService,
   deleteManyTabs as deleteManyTabsService,
@@ -11,6 +10,7 @@ import {
   unpayItems as unpayItemsService,
   updateItem as updateItemService,
   countActiveTabs as countActiveTabsService,
+  
 } from "../services/tab.services.js";
 
 export const addNewTab = async (req, res, next) => {
@@ -22,22 +22,6 @@ export const addNewTab = async (req, res, next) => {
       success: true,
       message: "Tab(s) created successfully",
       data: createdTabs, //return only the created tab
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const updateTab = async (req, res, next) => {
-  try {
-    const body = req.body;
-    const { tabId } = req.params;
-    const updatedTab = await updateTabService(tabId, body);
-
-    res.status(200).json({
-      success: true,
-      message: "Tab updated successfully",
-      data: updatedTab,
     });
   } catch (error) {
     next(error);
@@ -191,3 +175,5 @@ export const countActiveTabs = async (req, res, next) => {
     next(error);
   }
 };
+
+

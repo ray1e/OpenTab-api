@@ -49,21 +49,6 @@ export const addNewTab = async (tab) => {
   }
 };
 
-export const updateTab = async (tabId, body) => {
-  const updatedDocument = await Tab.findByIdAndUpdate(
-    { _id: tabId },
-    { ...body },
-    { returnDocument: "after", runValidators: "true" }
-  );
-
-  if (!updatedDocument) {
-    const error = new Error("Tab not found");
-    error.statusCode = 404;
-    throw error;
-  }
-  return updatedDocument;
-};
-
 export const deactivateTab = async (tabId) => {
   const session = await mongoose.startSession();
 
@@ -71,7 +56,7 @@ export const deactivateTab = async (tabId) => {
     await session.withTransaction(async () => {
       const deactivatedTab = await Tab.findByIdAndUpdate(
         { _id: tabId },
-        { tabPaid: "false" },
+        { tabPaid: "true" },
         { returnDocument: "after", runValidators: "true", session }
       );
       if (!deactivatedTab) {
@@ -665,3 +650,5 @@ export const countActiveTabs = async () => {
   const activeTabsCount = await Tab.countDocuments({ tabPaid: false });
   return activeTabsCount;
 };
+
+

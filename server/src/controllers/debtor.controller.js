@@ -2,6 +2,7 @@ import {
   addDebtor as addDebtorService,
   getOneDebtProfile as getOneDebtProfileService,
   getAllDebtProfiles as getAllDebtProfilesService,
+  getAllDebtorTabs as getAllDebtorTabsService,
 } from "../services/debtor.services.js";
 
 export const addDebtor = async (req, res, next) => {
@@ -51,7 +52,27 @@ export const getAllDebtProfiles = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Debt profiles retrieved successfully",
-      data: { debtorCount: totalDocuments, debtorProfiles, pagination: { hasNextPage, availablePages } },
+      data: {
+        debtorCount: totalDocuments,
+        debtorProfiles,
+        pagination: { hasNextPage, availablePages },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAllDebtorTabs = async (req, res, next) => {
+  try {
+    const { debtorId } = req.params;
+    const { page } = req.query;
+    const allDebtorTabs = await getAllDebtorTabsService({ page, debtorId });
+
+    res.status(200).json({
+      success: true,
+      message: "Debtor tabs fetched successfully",
+      data: allDebtorTabs,
     });
   } catch (error) {
     next(error);
