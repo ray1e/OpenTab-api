@@ -8,8 +8,14 @@ export const openTabApi = createApi({
     endpoints: (build) => ({
         getAllDebtors: build.query({
             query: () => ({url: "debtors"})
+        }),
+        getDebtorTabs: build.query({
+            query: (debtorId) => ({url: `debtors/${debtorId}/tabs`})
+        }),
+        getOneDebtor: build.query({
+            query: (debtorId) => ({url: `debtors/${debtorId}/debt-profile`})
         })
     })
 })
 
-export const {useGetAllDebtorsQuery} = openTabApi;
+export const {useGetAllDebtorsQuery, useGetOneDebtorQuery, useGetDebtorTabsQuery} = openTabApi;

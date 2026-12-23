@@ -21,7 +21,14 @@ import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
 import AddCustomerModal from "@/components/customers/AddCustomerModal.jsx";
 import AddDebtModal from "@/components/customers/AddDebtModal.jsx";
-import { useGetAllDebtorsQuery } from "@/openTabApi.js";
+import {
+  useGetAllDebtorsQuery,
+  useGetDebtorTabsQuery,
+  useGetOneDebtorQuery,
+} from "@/openTabApi.js";
+import CustomerCardSkeleton from "@/components/customers/CustomerCardSkeleton.jsx";
+import DebtorInfoSkeleton from "@/components/customers/DebtorInfoSkeleton.jsx";
+import DebtorCardSkeleton from "@/components/customers/DebtorCardSkeleton.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -31,16 +38,20 @@ export function Home() {
   const [addCustomerSelected, setAddCustomerSelected] = useState(false);
   const [debtModalOpen, setDebtModalOpen] = useState(false);
 
-  const selectedCustomer =
-    selectedCustomerId &&
-    mockDebtProfilesResponse.data.debtorProfiles.find(
-      (profile) => profile._id === selectedCustomerId,
-    );
 
-  const { data: getDebtorListResponse} = useGetAllDebtorsQuery();
-  console.log(getDebtorListResponse)
+  const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
+    useGetAllDebtorsQuery();
   const debtorList = getDebtorListResponse?.data?.debtorProfiles ?? [];
-  
+
+  const { data: debtorTabsResponse, isFetching: isGetDebtorTabsFetching } =
+    useGetDebtorTabsQuery(selectedCustomerId, { skip: !selectedCustomerId });
+  console.log("debtorTabsREsponse", debtorTabsResponse);
+  const debtorTabs = debtorTabsResponse?.data ?? [];
+
+  const { data: debtorProfileResponse, isFetching: isGetOneDebtorFetching } =
+    useGetOneDebtorQuery(selectedCustomerId, { skip: !selectedCustomerId });
+  console.log(debtorProfileResponse);
+  const debtorProfile = debtorProfileResponse?.data?.debtor ?? [];
 
   const items = [
     { label: "Recent Activity", value: "recent activity" },
@@ -169,22 +180,22 @@ export function Home() {
             <div className="pb-2 self-center">
               <span className="text-sm font-light">(40 customers found)</span>
             </div>
-            {debtorList.map((profile) => {
-              return (
-                <CustomerCard
-                  key={profile._id}
-                  customerName={profile.name}
-                  amount={profile.debtorAmountDue}
-                  /* activeTabs={
-                    profile.tabs.filter((tab) => tab.tabAmountDue !== 0).length
-                  } */
-                  className="pb-2"
-                  onSelect={() => setSelectedCustomerId(profile._id)}
-                  isSelected={selectedCustomerId === profile._id}
-                ></CustomerCard>
-              );
-            })}
+            {isGetAllDebtorsLoading
+              ? Array.from({ length: 3 }, (_, index) => (
+                  <CustomerCardSkeleton key={index} />
+                ))
+              : debtorList.map((profile) => (
+                  <CustomerCard
+                    key={profile._id}
+                    customerName={profile.name}
+                    amount={profile.debtorAmountDue}
+                    className="pb-2"
+                    onSelect={() => setSelectedCustomerId(profile._id)}
+                    isSelected={selectedCustomerId === profile._id}
+                  />
+                ))}
           </div>
+
           {/*NEW CUSTOMER BUTTON*/}
           <div className="flex items-center justify-center">
             <Button
@@ -199,54 +210,67 @@ export function Home() {
             </Button>
           </div>
         </div>
-        {/*right panel on desktop */}
-        <div
-          className={cn(
-            selectedCustomerId ? "block" : "hidden",
-            "md:flex flex-col flex-1 pl-4 pr-2 min-h-0 min-w-75",
-          )}
-        >
-          {/*SELECTED CUSTOMER INFO */}
-          <div className="flex flex-col flex-1 min-h-0 mt-2">
-            <div className="flex justify-between items-center pb-3 pl-2">
-              {/*CUSTOMER STATS/DETAILS*/}
-              <div className="flex justify-between items-center pb-2 pr-3">
-                {/*NAME */}
-                <span className="text-xl font-semibold">
-                  {selectedCustomer.name}
-                </span>
-              </div>
 
-              <div className="flex gap-7 items-center justify-center">
-                {/*CUSTOMER DEBT */}
-                <div className="flex flex-col items-center text-sm">
-                  <span>Total Unpaid</span>
-                  <span className="text-lg text-destructive font-semibold">
-                    Ksh {selectedCustomer.debtorAmountDue}
-                  </span>
+        {/*RIGHT PANEL */}
+        {selectedCustomerId && (
+          <div
+            className={cn(
+              selectedCustomerId ? "block" : "hidden",
+              "md:flex flex-col flex-1 pl-4 pr-2 min-h-0 min-w-75",
+            )}
+          >
+            {/*SELECTED CUSTOMER INFO */}
+            {isGetOneDebtorFetching ? (
+              <DebtorInfoSkeleton />
+            ) : (
+              <div className="flex flex-col flex-1 min-h-0 mt-2">
+                {
+                  <div className="flex justify-between items-center pb-3 pl-2">
+                    {/*CUSTOMER STATS/DETAILS*/}
+                    <div className="flex justify-between items-center pb-2 pr-3">
+                      {/*NAME */}
+                      <span className="text-xl font-semibold">
+                        {debtorProfile.name}
+                      </span>
+                    </div>
+
+                    <div className="flex gap-7 items-center justify-center">
+                      {/*CUSTOMER DEBT */}
+                      <div className="flex flex-col items-center text-sm">
+                        <span>Total Unpaid</span>
+                        <span className="text-lg text-destructive font-semibold">
+                          Ksh {debtorProfile.debtorAmountDue}
+                        </span>
+                      </div>
+                      {/*ADD DEBT BUTTON */}
+                      <Button
+                        size="lg"
+                        type="button"
+                        onClick={() => {
+                          setDebtModalOpen(true);
+                        }}
+                      >
+                        <Plus /> Add Debt
+                      </Button>
+                    </div>
+                  </div>
+                }
+
+                {/*DEBT CARD */}
+                <div className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-4 pb-4 ">
+                  {isGetDebtorTabsFetching
+                    ? Array.from({ length: 5 }, (_, index) => (
+                        <DebtorCardSkeleton key={index} />
+                      ))
+                    : debtorTabs?.tabs.map((tab) => {
+                        console.log(tab);
+                        return <DebtCard tab={tab} key={tab._id}></DebtCard>;
+                      })}
                 </div>
-                {/*ADD DEBT BUTTON */}
-                <Button
-                  size="lg"
-                  type="button"
-                  onClick={() => {
-                    setDebtModalOpen(true);
-                  }}
-                >
-                  <Plus /> Add Debt
-                </Button>
               </div>
-            </div>
-
-            {/*DEBT CARD */}
-            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-4 pb-4 ">
-              {selectedCustomer?.tabs?.map((tab) => {
-                console.log(tab);
-                return <DebtCard tab={tab} key={tab._id}></DebtCard>;
-              })}
-            </div>
+            )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
