@@ -21,20 +21,26 @@ import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
 import AddCustomerModal from "@/components/customers/AddCustomerModal.jsx";
 import AddDebtModal from "@/components/customers/AddDebtModal.jsx";
+import { useGetAllDebtorsQuery } from "@/openTabApi.js";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [customerSortMethod, setCustomerSetMethod] =
     useState("recent activity");
-  const [addCustomerSelected, setAddCustomerSelected] = useState(false)
-  const [debtModalOpen, setDebtModalOpen] = useState(false)
+  const [addCustomerSelected, setAddCustomerSelected] = useState(false);
+  const [debtModalOpen, setDebtModalOpen] = useState(false);
 
   const selectedCustomer =
     selectedCustomerId &&
     mockDebtProfilesResponse.data.debtorProfiles.find(
       (profile) => profile._id === selectedCustomerId,
     );
+
+  const { data: getDebtorListResponse} = useGetAllDebtorsQuery();
+  console.log(getDebtorListResponse)
+  const debtorList = getDebtorListResponse?.data?.debtorProfiles ?? [];
+  
 
   const items = [
     { label: "Recent Activity", value: "recent activity" },
@@ -50,13 +56,17 @@ export function Home() {
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
       {/*BACKDROP BLUR z-50*/}
-      {addCustomerSelected && <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-        <AddCustomerModal onClose={() => setAddCustomerSelected(false)}/>
-      </div>}
+      {addCustomerSelected && (
+        <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+          <AddCustomerModal onClose={() => setAddCustomerSelected(false)} />
+        </div>
+      )}
 
-      {debtModalOpen && <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-        <AddDebtModal onClose={() => setDebtModalOpen(false)}/>
-      </div>}
+      {debtModalOpen && (
+        <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+          <AddDebtModal onClose={() => setDebtModalOpen(false)} />
+        </div>
+      )}
 
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
@@ -70,7 +80,7 @@ export function Home() {
           <span className="font-extrabold text-xl font-serif italic">Tab</span>
         </div>
       </div>
-      
+
       <div className="min-h-0 flex flex-1 overflow-x-auto">
         {/*left-panel  */}
         <div
@@ -79,6 +89,17 @@ export function Home() {
             " min-w-75 md:flex flex-col md:max-w-1/3 w-full md:bg-accent/40 gap-2  px-3 h-full py-2 max-[319px]:overflow-x-auto",
           )}
         >
+          {/* <div className="md:hidden bg-destructive w-screen left-1/2 -translate-x-1/2 relative  max-md:h-10 flex flex-col justify-center items-center ">
+            <div className="flex justify-center items-center gap-2">
+              <span className="text-destructive-foreground/70 text-sm">
+                Total outstanding debt:
+              </span>
+              <span className="text-destructive-foreground text-base">
+                Ksh. 45,000
+              </span>
+            </div>
+          </div> */}
+
           {/*SEARCH BAR */}
           <div className="pb-2 px-2 pt-2 flex relative">
             <Search size={16} className="absolute bottom-1 top-5.5 left-5" />
@@ -148,15 +169,15 @@ export function Home() {
             <div className="pb-2 self-center">
               <span className="text-sm font-light">(40 customers found)</span>
             </div>
-            {mockDebtProfilesResponse.data.debtorProfiles.map((profile) => {
+            {debtorList.map((profile) => {
               return (
                 <CustomerCard
                   key={profile._id}
                   customerName={profile.name}
                   amount={profile.debtorAmountDue}
-                  activeTabs={
+                  /* activeTabs={
                     profile.tabs.filter((tab) => tab.tabAmountDue !== 0).length
-                  }
+                  } */
                   className="pb-2"
                   onSelect={() => setSelectedCustomerId(profile._id)}
                   isSelected={selectedCustomerId === profile._id}
@@ -166,7 +187,13 @@ export function Home() {
           </div>
           {/*NEW CUSTOMER BUTTON*/}
           <div className="flex items-center justify-center">
-            <Button size="lg" className="w-full" onClick={() => {setAddCustomerSelected(true)}}>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => {
+                setAddCustomerSelected(true);
+              }}
+            >
               <Plus />
               New Customer
             </Button>
@@ -179,35 +206,8 @@ export function Home() {
             "md:flex flex-col flex-1 pl-4 pr-2 min-h-0 min-w-75",
           )}
         >
-          {/*OVERALL CREDIT AND ACTIVE TABS CARD */}
-          <div className="shrink-0 pt-2 pb-3">
-            <Card className="bg-destructive text-destructive-foreground">
-              <CardContent>
-                <div className="grid grid-cols-2">
-                  {/*OUTSTANDING DEBT */}
-                  <div className="flex flex-col pl-5">
-                    <span className="text-sm text-destructive-foreground/80">
-                      Total outstanding debt
-                    </span>
-                    <span className="text-xl font-medium tracking-wider ">
-                      Ksh 45,600
-                    </span>
-                  </div>
-                  {/*ACTIVE TABS */}
-                  <div className="flex flex-col items-center justify-center pr-8">
-                    <span className="text-sm text-destructive-foreground/80">
-                      Active debts
-                    </span>
-                    <span className="text-xl font-medium tracking-wider">
-                      24
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
           {/*SELECTED CUSTOMER INFO */}
-          <div className="flex flex-col flex-1 min-h-0 ">
+          <div className="flex flex-col flex-1 min-h-0 mt-2">
             <div className="flex justify-between items-center pb-3 pl-2">
               {/*CUSTOMER STATS/DETAILS*/}
               <div className="flex justify-between items-center pb-2 pr-3">
@@ -226,7 +226,13 @@ export function Home() {
                   </span>
                 </div>
                 {/*ADD DEBT BUTTON */}
-                <Button size="lg" type="button" onClick={() => {setDebtModalOpen(true)}}>
+                <Button
+                  size="lg"
+                  type="button"
+                  onClick={() => {
+                    setDebtModalOpen(true);
+                  }}
+                >
                   <Plus /> Add Debt
                 </Button>
               </div>

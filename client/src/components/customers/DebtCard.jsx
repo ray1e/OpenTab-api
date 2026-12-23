@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDate } from "@/utils/formatDate.js";
 
 const DebtCard = ({ tab }) => {
   return (
@@ -36,7 +37,7 @@ const DebtCard = ({ tab }) => {
               >
                 <span className="flex justify-between items-center w-full">
                   <span className="flex flex-col items-start justify-center">
-                    <span className="text-sm">{tab.dateTaken}</span>
+                    <span className="text-sm">{formatDate(tab.dateTaken)}</span>
                     <span>
                       {tab.items.length}{" "}
                       {tab.items.length > 1 ? "items" : "item"}
