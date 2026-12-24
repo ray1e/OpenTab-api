@@ -3,15 +3,18 @@ import { TooltipProvider } from "./components/ui/tooltip.jsx";
 import store from "./store.js";
 import { Provider } from "react-redux";
 import { Route, Routes } from "react-router-dom";
+import { Toaster } from "./components/ui/toast.jsx";
 
 function App() {
   return (
     <>
       <Provider store={store}>
         <TooltipProvider>
-          <Routes>
-            <Route path="/" element={<Home />} />
-          </Routes>
+          <Toaster>
+            <Routes>
+              <Route path="/" element={<Home />} />
+            </Routes>
+          </Toaster>
         </TooltipProvider>
       </Provider>
     </>

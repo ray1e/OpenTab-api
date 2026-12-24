@@ -29,6 +29,7 @@ import {
 import { X } from "lucide-react";
 import { useAddDebtorMutation } from "@/openTabApi.js";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 
 const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
   const addCustomerForm = useForm({
@@ -62,7 +63,10 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
     const newDebtorId = response.debtor._id;
     addCustomerForm.reset();
     onDebtorCreated(newDebtorId);
-
+    toast.add({
+      type: "success",
+      description: "Debtor has been created.",
+    });
     onClose();
   };
 

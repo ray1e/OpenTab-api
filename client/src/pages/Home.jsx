@@ -73,7 +73,7 @@ export function Home() {
 
       {debtModalOpen && (
         <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-          <AddDebtModal onClose={() => setDebtModalOpen(false)} />
+          <AddDebtModal onClose={() => setDebtModalOpen(false)} debtorName={debtorProfile?.name}/>
         </div>
       )}
 
