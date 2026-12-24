@@ -51,7 +51,15 @@ export const openTabApi = createApi({
       invalidatesTags: [{ type: "Debtor", id: "LIST" }, { type: "Tab" }],
     }),
 
-
+    addDebt: build.mutation({
+      query: (debtData) => ({
+        url: "tabs/",
+        method: "POST",
+        body: debtData,
+      }),
+      transformResponse: (response, error, args) => response.data,
+      invalidatesTags: [{ type: "Debtor" }, { type: "Tab" }],
+    }),
   }),
 });
 
@@ -60,4 +68,5 @@ export const {
   useGetOneDebtorQuery,
   useGetDebtorTabsQuery,
   useAddDebtorMutation,
+  useAddDebtMutation,
 } = openTabApi;
