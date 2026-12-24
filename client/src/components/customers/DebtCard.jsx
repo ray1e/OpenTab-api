@@ -21,6 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from "@/components/ui/table";
 import { formatDate } from "@/utils/formatDate.js";
 import { formatCurrency } from "@/utils/formatCurrency.js";
@@ -59,13 +60,14 @@ const DebtCard = ({ tab }) => {
               </Button>
             }
           />
-          <CollapsibleContent className="bg-accent/40 px-5">
+          <CollapsibleContent className="bg-accent/40">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Quantity</TableHead>
-                  <TableHead>Price</TableHead>
+                  <TableHead className="font-bold">Product</TableHead>
+                  <TableHead className="font-bold">Quantity</TableHead>
+                  <TableHead className="font-bold">Price</TableHead>
+                  <TableHead className="font-bold">Line total</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -77,7 +79,10 @@ const DebtCard = ({ tab }) => {
                         {item.itemName}
                       </TableCell>
                       <TableCell>{item.itemQuantity}</TableCell>
-                      <TableCell>{item.itemPrice}</TableCell>
+                      <TableCell>{formatCurrency(item.itemPrice)}</TableCell>
+                      <TableCell>
+                        {formatCurrency(item.itemPrice * item.itemQuantity)}
+                      </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger
@@ -105,6 +110,16 @@ const DebtCard = ({ tab }) => {
                   );
                 })}
               </TableBody>
+              <TableFooter className="bg-accent/80">
+                <TableRow>
+                  <TableCell colSpan={3} className="font-semibold">
+                    Total
+                  </TableCell>
+                  <TableCell colSpan={2} className="text-left font-semibold">
+                    {formatCurrency(tab.tabTotalAmount)}
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
             </Table>
           </CollapsibleContent>
         </Collapsible>
