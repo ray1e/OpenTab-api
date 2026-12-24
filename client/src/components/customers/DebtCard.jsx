@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/utils/formatDate.js";
+import { formatCurrency } from "@/utils/formatCurrency.js";
 
 const DebtCard = ({ tab }) => {
   return (
@@ -48,7 +49,7 @@ const DebtCard = ({ tab }) => {
                     <span className="flex flex-col">
                       <span>Unpaid amount</span>
                       <span className="text-base text-destructive">
-                        Ksh. {tab.tabAmountDue}
+                        {formatCurrency(tab.tabAmountDue)}
                       </span>
                     </span>
 

@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/utils/formatCurrency.js";
 import {
   Card,
   CardAction,
@@ -24,13 +25,16 @@ const CustomerCard = ({
         role="button"
         tabIndex={0}
         onClick={onSelect}
-        className={cn(isSelected ? "border-2 border-secondary scale-102": "" ,"transition-transform duration-200 ease-out hover:scale-102 cursor-pointer")}
+        className={cn(
+          isSelected ? "border-2 border-secondary scale-102" : "",
+          "transition-transform duration-200 ease-out hover:scale-102 cursor-pointer",
+        )}
       >
         <CardContent>
           <div className="flex justify-between">
             <span className="text-base font-semibold">{customerName}</span>
             <span className="text-destructive text-base font-medium shrink-0 whitespace-nowrap">
-              Ksh. {amount}
+              {formatCurrency(amount)}
             </span>
           </div>
           <div>

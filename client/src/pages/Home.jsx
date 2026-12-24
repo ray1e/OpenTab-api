@@ -29,6 +29,7 @@ import {
 import CustomerCardSkeleton from "@/components/customers/CustomerCardSkeleton.jsx";
 import DebtorInfoSkeleton from "@/components/customers/DebtorInfoSkeleton.jsx";
 import DebtorCardSkeleton from "@/components/customers/DebtorCardSkeleton.jsx";
+import { formatCurrency } from "@/utils/formatCurrency.js";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -243,7 +244,7 @@ export function Home() {
                       <div className="flex flex-col items-center text-sm">
                         <span>Total Unpaid</span>
                         <span className="text-lg text-destructive font-semibold">
-                          Ksh {debtorProfile.debtorAmountDue}
+                          {formatCurrency(debtorProfile.debtorAmountDue)}
                         </span>
                       </div>
                       {/*ADD DEBT BUTTON */}

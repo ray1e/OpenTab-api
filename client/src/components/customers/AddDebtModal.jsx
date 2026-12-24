@@ -54,8 +54,9 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
 
   const [addDebt, { isLoading: isAddingDebt }] = useAddDebtMutation();
 
-  const onSubmit = async (addDebtData) => {
-    await addDebt({ ...addDebtData, debtorId });
+  const onSubmit = async (formData) => {
+    await addDebt({ ...formData, debtorId });
+    addDebtForm.reset();
     toast.add({
       type: "success",
       description: "Debt has been created.",
