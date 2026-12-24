@@ -76,7 +76,7 @@ const DebtCard = ({ tab }) => {
               <TableBody>
                 {tab.items.map((item) => {
                   return (
-                    <TableRow key={item._id}>
+                    <TableRow key={item._id} className="hover:bg-accent/40">
                       <TableCell className="font-medium">
                         {item.itemName}
                       </TableCell>
