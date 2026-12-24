@@ -1,21 +1,61 @@
-import {createApi, fetchBaseQuery}  from "@reduxjs/toolkit/query/react"
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 export const openTabApi = createApi({
-    reducerPath: "openTabApi",
-    baseQuery: fetchBaseQuery({
-        baseUrl: "http://localhost:5000/api/v1/"
+  reducerPath: "openTabApi",
+  baseQuery: fetchBaseQuery({
+    baseUrl: "http://localhost:5000/api/v1/",
+  }),
+  tagTypes: ["Debtor", "Tab"],
+  endpoints: (build) => ({
+    getAllDebtors: build.query({
+      query: () => ({ url: "debtors" }),
+      transformResponse: (response, meta, arg) => response?.data ?? [],
+      providesTags: (result, error, arg) =>
+        result ? [{ type: "Debtor", id: "LIST" }] : [{ type: "Debtor" }],
     }),
-    endpoints: (build) => ({
-        getAllDebtors: build.query({
-            query: () => ({url: "debtors"})
-        }),
-        getDebtorTabs: build.query({
-            query: (debtorId) => ({url: `debtors/${debtorId}/tabs`})
-        }),
-        getOneDebtor: build.query({
-            query: (debtorId) => ({url: `debtors/${debtorId}/debt-profile`})
-        })
-    })
-})
 
-export const {useGetAllDebtorsQuery, useGetOneDebtorQuery, useGetDebtorTabsQuery} = openTabApi;
+    getDebtorTabs: build.query({
+      query: (debtorId) => ({ url: `debtors/${debtorId}/tabs` }),
+      transformResponse: (response, meta, arg) =>
+        response?.data ?? { tabs: [] },
+      providesTags: (result, error, arg) =>
+        result
+          ? [
+              ...result.tabs.map((tab) => ({
+                type: "Tab",
+                id: tab.id,
+              })),
+              { type: "Tab" },
+            ]
+          : [{ type: "Tab" }],
+    }),
+
+    getOneDebtor: build.query({
+      query: (debtorId) => ({ url: `debtors/${debtorId}/debt-profile` }),
+      transformResponse: (response, error, arg) =>
+        response?.data ?? { debtor: [] },
+      providesTags: (result, error, arg) =>
+        result
+          ? [{ type: "Debtor", id: result.debtor.id }]
+          : [{ type: "Debtor" }],
+    }),
+
+    AddDebtor: build.mutation({
+      query: (data) => ({
+        url: "debtors/",
+        method: "POST",
+        body: data,
+      }),
+      transformResponse: (response, error, arg) =>
+        response?.data ?? { debtor: {} },
+      invalidatesTags: [{ type: "Debtor", id: "LIST" }, { type: "Tab" }],
+    }),
+  }),
+});
+
+export const {
+  useGetAllDebtorsQuery,
+  useGetOneDebtorQuery,
+  useGetDebtorTabsQuery,
+  useAddDebtorMutation,
+} = openTabApi;

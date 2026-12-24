@@ -27,8 +27,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { X } from "lucide-react";
+import { useAddDebtorMutation } from "@/openTabApi.js";
 
-const AddCustomerModal = ({ onClose }) => {
+const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
   const addCustomerForm = useForm({
     resolver: zodResolver(addNewCustomerSchema),
     defaultValues: {
@@ -51,7 +52,19 @@ const AddCustomerModal = ({ onClose }) => {
     control: addCustomerForm.control,
   });
 
-  const onSubmit = (data) => console.log(data);
+  const [addDebtor, { data: addDebtorResponse, isLoading: isUpdating }] =
+    useAddDebtorMutation();
+
+  //add debtor, reset form and set selectedCustomerId to the created debtor
+  const onSubmit = async (formData) => {
+    const response = await addDebtor(formData).unwrap();
+    const newDebtorId = response.debtor._id;
+    addCustomerForm.reset();
+    onDebtorCreated(newDebtorId);
+
+    onClose();
+  };
+
   return (
     <Card className="md:w-1/3 md:h-2/3 w-4/5 h-3/5 min-h-0 bg-popover shadow-xl ring-1 ring-border">
       <CardHeader className="relative flex items-center justify-center">

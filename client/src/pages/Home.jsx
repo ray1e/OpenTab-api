@@ -41,17 +41,15 @@ export function Home() {
 
   const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
     useGetAllDebtorsQuery();
-  const debtorList = getDebtorListResponse?.data?.debtorProfiles ?? [];
+  const debtorList = getDebtorListResponse?.debtorProfiles ?? [];
 
   const { data: debtorTabsResponse, isFetching: isGetDebtorTabsFetching } =
     useGetDebtorTabsQuery(selectedCustomerId, { skip: !selectedCustomerId });
-  console.log("debtorTabsREsponse", debtorTabsResponse);
-  const debtorTabs = debtorTabsResponse?.data ?? [];
+  const debtorTabs = debtorTabsResponse ?? [];
 
   const { data: debtorProfileResponse, isFetching: isGetOneDebtorFetching } =
     useGetOneDebtorQuery(selectedCustomerId, { skip: !selectedCustomerId });
-  console.log(debtorProfileResponse);
-  const debtorProfile = debtorProfileResponse?.data?.debtor ?? [];
+  const debtorProfile = debtorProfileResponse?.debtor ?? [];
 
   const items = [
     { label: "Recent Activity", value: "recent activity" },
@@ -69,7 +67,7 @@ export function Home() {
       {/*BACKDROP BLUR z-50*/}
       {addCustomerSelected && (
         <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-          <AddCustomerModal onClose={() => setAddCustomerSelected(false)} />
+          <AddCustomerModal onClose={() => setAddCustomerSelected(false)} onDebtorCreated={setSelectedCustomerId} />
         </div>
       )}
 
@@ -263,7 +261,6 @@ export function Home() {
                         <DebtorCardSkeleton key={index} />
                       ))
                     : debtorTabs?.tabs.map((tab) => {
-                        console.log(tab);
                         return <DebtCard tab={tab} key={tab._id}></DebtCard>;
                       })}
                 </div>
