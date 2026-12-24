@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/tooltip";
 import { X } from "lucide-react";
 import { useAddDebtorMutation } from "@/openTabApi.js";
+import { Spinner } from "@/components/ui/spinner";
 
 const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
   const addCustomerForm = useForm({
@@ -52,7 +53,7 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
     control: addCustomerForm.control,
   });
 
-  const [addDebtor, { data: addDebtorResponse, isLoading: isUpdating }] =
+  const [addDebtor, { data: addDebtorResponse, isLoading: isAddingDebtor }] =
     useAddDebtorMutation();
 
   //add debtor, reset form and set selectedCustomerId to the created debtor
@@ -319,7 +320,13 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
             Cancel
           </Button>
           <Button type="submit" form="add-new-customer">
-            Submit
+            {isAddingDebtor ? (
+              <>
+                <Spinner data-icon="inline-start" /> Creating
+              </>
+            ) : (
+              "Create"
+            )}
           </Button>
         </Field>
       </CardFooter>

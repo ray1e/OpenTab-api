@@ -40,7 +40,7 @@ export const openTabApi = createApi({
           : [{ type: "Debtor" }],
     }),
 
-    AddDebtor: build.mutation({
+    addDebtor: build.mutation({
       query: (data) => ({
         url: "debtors/",
         method: "POST",
@@ -50,6 +50,8 @@ export const openTabApi = createApi({
         response?.data ?? { debtor: {} },
       invalidatesTags: [{ type: "Debtor", id: "LIST" }, { type: "Tab" }],
     }),
+
+
   }),
 });
 
