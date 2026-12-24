@@ -54,8 +54,7 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
     control: addCustomerForm.control,
   });
 
-  const [addDebtor, { data: addDebtorResponse, isLoading: isAddingDebtor }] =
-    useAddDebtorMutation();
+  const [addDebtor, { isLoading: isAddingDebtor }] = useAddDebtorMutation();
 
   //add debtor, reset form and set selectedCustomerId to the created debtor
   const onSubmit = async (formData) => {

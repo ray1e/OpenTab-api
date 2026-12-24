@@ -38,7 +38,6 @@ export function Home() {
   const [addCustomerSelected, setAddCustomerSelected] = useState(false);
   const [debtModalOpen, setDebtModalOpen] = useState(false);
 
-
   const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
     useGetAllDebtorsQuery();
   const debtorList = getDebtorListResponse?.debtorProfiles ?? [];
@@ -67,13 +66,20 @@ export function Home() {
       {/*BACKDROP BLUR z-50*/}
       {addCustomerSelected && (
         <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-          <AddCustomerModal onClose={() => setAddCustomerSelected(false)} onDebtorCreated={setSelectedCustomerId} />
+          <AddCustomerModal
+            onClose={() => setAddCustomerSelected(false)}
+            onDebtorCreated={setSelectedCustomerId}
+          />
         </div>
       )}
 
       {debtModalOpen && (
         <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
-          <AddDebtModal onClose={() => setDebtModalOpen(false)} debtorName={debtorProfile?.name}/>
+          <AddDebtModal
+            onClose={() => setDebtModalOpen(false)}
+            debtorName={debtorProfile?.name}
+            debtorId={selectedCustomerId}
+          />
         </div>
       )}
 

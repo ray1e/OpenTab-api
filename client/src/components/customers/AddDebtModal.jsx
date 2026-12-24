@@ -27,8 +27,11 @@ import {
 } from "@/components/ui/tooltip";
 import { X } from "lucide-react";
 import { addNewDebtSchema } from "../../../schemas/customer.schema.js";
+import { useAddDebtMutation } from "@/openTabApi.js";
+import { toast } from "../ui/toast.jsx";
+import { Spinner } from "../ui/spinner.jsx";
 
-const AddDebtModal = ({ onClose }) => {
+const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
   const addDebtForm = useForm({
     resolver: zodResolver(addNewDebtSchema),
     defaultValues: {
@@ -49,12 +52,21 @@ const AddDebtModal = ({ onClose }) => {
     control: addDebtForm.control,
   });
 
-  const onSubmit = (data) => console.log(data);
+  const [addDebt, { isLoading: isAddingDebt }] = useAddDebtMutation();
+
+  const onSubmit = async (addDebtData) => {
+    await addDebt({ ...addDebtData, debtorId });
+    toast.add({
+      type: "success",
+      description: "Debt has been created.",
+    });
+    onClose();
+  };
 
   return (
     <Card className="md:w-1/3 md:h-2/3 w-4/5 h-3/5 min-h-0 bg-popover shadow-xl ring-1 ring-border">
       <CardHeader className="flex items-center justify-between">
-        <CardTitle className="font-bold">Add debt to Amina Yusuf</CardTitle>
+        <CardTitle className="font-bold">Add debt to {debtorName}</CardTitle>
 
         <Button
           variant="ghost"
@@ -252,7 +264,13 @@ const AddDebtModal = ({ onClose }) => {
             Cancel
           </Button>
           <Button type="submit" form="add-new-customer">
-            Submit
+            {isAddingDebt ? (
+              <>
+                <Spinner data-icon="inline-start" /> Creating
+              </>
+            ) : (
+              "Create"
+            )}
           </Button>
         </Field>
       </CardFooter>
