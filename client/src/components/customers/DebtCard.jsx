@@ -61,13 +61,15 @@ const DebtCard = ({ tab }) => {
             }
           />
           <CollapsibleContent className="bg-accent/40">
-            <Table>
+            <Table className="px-7">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-bold">Product</TableHead>
-                  <TableHead className="font-bold">Quantity</TableHead>
-                  <TableHead className="font-bold">Price</TableHead>
-                  <TableHead className="font-bold">Line total</TableHead>
+                  <TableHead className="font-semibold">Product</TableHead>
+                  <TableHead className="font-semibold">Quantity</TableHead>
+                  <TableHead className="font-semibold">Price</TableHead>
+                  <TableHead className="font-semibold text-right">
+                    Line total
+                  </TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -80,7 +82,7 @@ const DebtCard = ({ tab }) => {
                       </TableCell>
                       <TableCell>{item.itemQuantity}</TableCell>
                       <TableCell>{formatCurrency(item.itemPrice)}</TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         {formatCurrency(item.itemPrice * item.itemQuantity)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -100,6 +102,10 @@ const DebtCard = ({ tab }) => {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem>Edit</DropdownMenuItem>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-success-foreground focus:text-success-foreground ">
+                              Mark as paid
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive">
                               Delete
                             </DropdownMenuItem>
@@ -115,9 +121,10 @@ const DebtCard = ({ tab }) => {
                   <TableCell colSpan={3} className="font-semibold">
                     Total
                   </TableCell>
-                  <TableCell colSpan={2} className="text-left font-semibold">
+                  <TableCell className="text-right font-semibold ">
                     {formatCurrency(tab.tabTotalAmount)}
                   </TableCell>
+                  <TableCell></TableCell>
                 </TableRow>
               </TableFooter>
             </Table>
