@@ -88,7 +88,7 @@ function ToastTitle({
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-sm font-medium", className)}
+      className={cn("text-sm font-medium group-data-[type=success]/toast:text-green-700 group-data-[type=error]/toast:text-red-600", className)}
       {...props}
     />
   )
@@ -101,7 +101,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-sm text-muted-foreground group-data-[type=success]/toast:text-green-700 group-data-[type=error]/toast:text-red-600", className)}
       {...props}
     />
   )
@@ -188,7 +188,7 @@ function ToastIcon({
   return (
     <span
       data-slot="toast-icon"
-      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[type=success]/toast:text-green-700 group-data-[type=error]/toast:text-destructive"
     >
       {icon}
     </span>
@@ -199,7 +199,7 @@ function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
   return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
+    <Toast key={toastItem.id} toast={toastItem} data-type={toastItem.type}>
       <ToastContent>
         <ToastIcon type={toastItem.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
