@@ -30,6 +30,7 @@ import CustomerCardSkeleton from "@/components/customers/CustomerCardSkeleton.js
 import DebtorInfoSkeleton from "@/components/customers/DebtorInfoSkeleton.jsx";
 import DebtorCardSkeleton from "@/components/customers/DebtorCardSkeleton.jsx";
 import { formatCurrency } from "@/utils/formatCurrency.js";
+import EditItemModal from "@/components/customers/EditItemModal.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -38,6 +39,9 @@ export function Home() {
     useState("recent activity");
   const [addCustomerSelected, setAddCustomerSelected] = useState(false);
   const [debtModalOpen, setDebtModalOpen] = useState(false);
+  const [editItemModalOpen, setEditItemModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState({});
+  const [selectedTab, setSelectedTab] = useState({});
 
   const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
     useGetAllDebtorsQuery();
@@ -66,7 +70,7 @@ export function Home() {
     <div className="h-dvh flex flex-col overflow-hidden">
       {/*BACKDROP BLUR z-50*/}
       {addCustomerSelected && (
-        <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+        <div className="fixed inset-0 bg-black/10 backdrop-blur-xs z-50 flex items-center justify-center">
           <AddCustomerModal
             onClose={() => setAddCustomerSelected(false)}
             onDebtorCreated={setSelectedCustomerId}
@@ -75,11 +79,23 @@ export function Home() {
       )}
 
       {debtModalOpen && (
-        <div className="fixed inset-0 backdrop-blur-xs z-50 flex items-center justify-center">
+        <div className="fixed inset-0 backdrop-blur-xs bg-black/10 z-50 flex items-center justify-center">
           <AddDebtModal
             onClose={() => setDebtModalOpen(false)}
             debtorName={debtorProfile?.name}
             debtorId={selectedCustomerId}
+          />
+        </div>
+      )}
+
+      {editItemModalOpen && (
+        <div className="flex items-center justify-center">
+          <EditItemModal
+            open={editItemModalOpen}
+            onClose={() => setEditItemModalOpen(false)}
+            onOpenChange={setEditItemModalOpen}
+            selectedItem={selectedItem}
+            selectedTab={selectedTab}
           />
         </div>
       )}
@@ -268,7 +284,17 @@ export function Home() {
                         <DebtorCardSkeleton key={index} />
                       ))
                     : debtorTabs?.tabs.map((tab) => {
-                        return <DebtCard tab={tab} key={tab._id}></DebtCard>;
+                        return (
+                          <DebtCard
+                            tab={tab}
+                            key={tab._id}
+                            onClickEditItem={({ item, tab }) => {
+                              setEditItemModalOpen(true);
+                              setSelectedItem(item);
+                              setSelectedTab(tab);
+                            }}
+                          ></DebtCard>
+                        );
                       })}
                 </div>
               </div>

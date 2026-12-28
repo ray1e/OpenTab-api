@@ -250,6 +250,7 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
                                   autoComplete="off"
                                   type="number"
                                   value={field.value}
+                                  min="0"
                                 />
                                 {errors?.items?.[index]?.itemQuantity && (
                                   <FieldError>
@@ -275,6 +276,7 @@ const AddCustomerModal = ({ onClose, onDebtorCreated }) => {
                                   autoComplete="off"
                                   type="number"
                                   value={field.value}
+                                  min="0"
                                 />
                                 {errors?.items?.[index]?.itemPrice && (
                                   <FieldError>

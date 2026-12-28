@@ -55,4 +55,10 @@ export const addNewCustomerSchema = z.object({
 export const addNewDebtSchema = z.object({
   dateTaken,
   items: z.array(addItemSchema).min(1, "Add at least one item"),
-})
+});
+
+export const updateItemSchema = z.object({
+  itemName,
+  itemPrice,
+  itemQuantity,
+});

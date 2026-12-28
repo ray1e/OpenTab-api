@@ -26,7 +26,7 @@ import {
 import { formatDate } from "@/utils/formatDate.js";
 import { formatCurrency } from "@/utils/formatCurrency.js";
 
-const DebtCard = ({ tab }) => {
+const DebtCard = ({ tab, onClickEditItem }) => {
   return (
     <Card className="w-full p-0 shrink-0">
       <CardContent className="p-0">
@@ -68,7 +68,7 @@ const DebtCard = ({ tab }) => {
                   <TableHead className="font-semibold">Quantity</TableHead>
                   <TableHead className="font-semibold">Price</TableHead>
                   <TableHead className="font-semibold text-right">
-                    Line total
+                    Item total
                   </TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -100,7 +100,11 @@ const DebtCard = ({ tab }) => {
                             }
                           />
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>Edit</DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => onClickEditItem?.({ item, tab })}
+                            >
+                              Edit
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem className="text-success-foreground focus:text-success-foreground ">
                               Mark as paid

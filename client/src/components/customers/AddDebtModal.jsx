@@ -41,11 +41,14 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
     mode: "onSubmit",
   });
 
+  //form values
   const formValues = addDebtForm.getValues();
-  console.log("values", addDebtForm.getValues());
-
+  
+  //form errors
   const errors = addDebtForm.formState.errors;
-  console.log("errors", errors);
+
+  const {isDirty} = addDebtForm.formState;
+  
 
   const { fields, append, remove } = useFieldArray({
     name: "items",
@@ -57,11 +60,12 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
   const onSubmit = async (formData) => {
     await addDebt({ ...formData, debtorId });
     addDebtForm.reset();
+    onClose();
     toast.add({
       type: "success",
       description: "Debt has been created.",
     });
-    onClose();
+    
   };
 
   return (
@@ -72,7 +76,7 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
         <Button
           variant="ghost"
           type="button"
-          className="hover:bg-destructive/10 rounded-full"
+          className="hover:bg-destructive/10 rounded-lg"
           onClick={onClose}
         >
           <X />
@@ -163,7 +167,6 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
                                 {...field}
                                 id="item-name"
                                 aria-invalid={fieldState.invalid}
-                                placeholder=""
                                 autoComplete="off"
                                 value={field.value}
                               />
@@ -193,6 +196,7 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
                                 autoComplete="off"
                                 type="number"
                                 value={field.value}
+                                min="0"
                               />
                               {errors?.items?.[index]?.itemQuantity && (
                                 <FieldError>
@@ -218,6 +222,7 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
                                 autoComplete="off"
                                 type="number"
                                 value={field.value}
+                                min="0"
                               />
                               {errors?.items?.[index]?.itemPrice && (
                                 <FieldError>
@@ -264,7 +269,7 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
           >
             Cancel
           </Button>
-          <Button type="submit" form="add-new-customer">
+          <Button type="submit" form="add-new-customer" disabled={isAddingDebt || !isDirty}>
             {isAddingDebt ? (
               <>
                 <Spinner data-icon="inline-start" /> Creating
