@@ -25,8 +25,45 @@ import {
 } from "@/components/ui/table";
 import { formatDate } from "@/utils/formatDate.js";
 import { formatCurrency } from "@/utils/formatCurrency.js";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.jsx";
+import { FieldGroup, Field, FieldLabel, FieldError } from "../ui/field.jsx";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
+import { payItemsSchema } from "../../../schemas/customer.schema.js";
+import { zodResolver } from "@hookform/resolvers/zod";
+import DatePicker from "react-datepicker";
+import { useState } from "react";
+import { usePayItemsMutation } from "@/openTabApi.js";
+import { cn } from "cn";
+import { Spinner } from "../ui/spinner.jsx";
 
-const DebtCard = ({ tab, onClickEditItem }) => {
+const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
+  const [payAnchor, setPayAnchor] = useState(null);
+  const [activePayItemId, setActivePayItemId] = useState(null);
+  const [payItemIds, setPayItemIds] = useState([]);
+
+  const payItemForm = useForm({
+    resolver: zodResolver(payItemsSchema),
+    defaultValues: {
+      itemIds: [],
+      datePaid: new Date().toISOString(),
+    },
+    mode: "onSubmit",
+  });
+
+  const errors = payItemForm.formState.errors;
+
+  const [payItems, { isLoading: isPayingItems }] = usePayItemsMutation();
+
+  const { append } = useFieldArray({
+    control: payItemForm.control,
+    name: "itemIds",
+  });
+
+  const onSubmit = async (payItemFormData) => {
+    console.log(payItemFormData);
+    await payItems({ tabId: tab._id, itemData: payItemFormData });
+    payItemForm.reset();
+  };
   return (
     <Card className="w-full p-0 shrink-0">
       <CardContent className="p-0">
@@ -86,35 +123,151 @@ const DebtCard = ({ tab, onClickEditItem }) => {
                         {formatCurrency(item.itemPrice * item.itemQuantity)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                              >
-                                <MoreHorizontalIcon />
-                                <span className="sr-only">Open menu</span>
-                              </Button>
-                            }
-                          />
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => onClickEditItem?.({ item, tab })}
+                        <Popover
+                          // the popover is open as long as the selected itemId is the itemId whose pay item menu was clicked
+                          open={activePayItemId === item._id}
+                          onOpenChange={(open) =>
+                            setActivePayItemId(open ? item._id : null)
+                          }
+                        >
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-8"
+                                >
+                                  <MoreHorizontalIcon />
+                                  <span className="sr-only">Open menu</span>
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent
+                              align="end"
+                              initialFocus={true}
                             >
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-success-foreground focus:text-success-foreground ">
-                              Mark as paid
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive">
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                              <DropdownMenuItem
+                                onClick={() => onClickEditItem?.({ item, tab })}
+                                className="hover:bg-accent"
+                              >
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <PopoverTrigger
+                                nativeButton={false}
+                                render={
+                                  <DropdownMenuItem
+                                    className={cn(
+                                      item.itemPaid
+                                        ? "text-destructive focus:text-destructive focus:bg-destructive/10 hover:text-destructive hover:bg-destructive/10"
+                                        : "text-success-foreground focus:text-success-foreground hover:text-success-foreground hover:bg-accent",
+                                    )}
+                                    onClick={(event) => {
+                                      const rect =
+                                        event.currentTarget.getBoundingClientRect();
+                                      setPayAnchor({
+                                        getBoundingClientRect: () => rect,
+                                      });
+                                      append(item._id);
+                                    }}
+                                    //variant="destructive"
+                                  >
+                                    {item.itemPaid
+                                      ? "Mark as unpaid"
+                                      : "Mark as paid"}
+                                  </DropdownMenuItem>
+                                }
+                              />
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                className="hover:text-destructive hover:bg-destructive/10"
+                              >
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <PopoverContent
+                            anchor={payAnchor}
+                            align="start"
+                            sideOffset={-80}
+                          >
+                            <form
+                              id="pay-items-form"
+                              onSubmit={payItemForm.handleSubmit(onSubmit)}
+                            >
+                              <FieldGroup>
+                                <Controller
+                                  name="datePaid"
+                                  control={payItemForm.control}
+                                  render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                      <FieldLabel htmlFor="date-paid">
+                                        Date paid
+                                      </FieldLabel>
+                                      <span>Select when the debt was paid</span>
+                                      <DatePicker
+                                        preventOpenOnFocus
+                                        placeholderText="Select date"
+                                        showIcon
+                                        toggleCalendarOnIconClick
+                                        // convert date to date object
+                                        selected={
+                                          field.value
+                                            ? new Date(field.value)
+                                            : null
+                                        }
+                                        //convert date back to ISO string
+                                        onChange={(date) => {
+                                          field.onChange(
+                                            date ? date.toISOString() : "",
+                                          );
+                                        }}
+                                        dateFormat="yyyy-MM-dd h:mm aa"
+                                        className="border border-border rounded-lg"
+                                        maxDate={new Date()}
+                                        showYearDropdown
+                                        scrollableYearDropdown
+                                        showTimeInput
+                                        timeInputLabel="Time:"
+                                      />
+                                      {errors.dateTaken && (
+                                        <FieldError>
+                                          Enter a valid date
+                                        </FieldError>
+                                      )}
+                                    </Field>
+                                  )}
+                                />
+                              </FieldGroup>
+                            </form>
+
+                            <div className="flex gap-2 justify-end">
+                              <Button
+                                variant="outline"
+                                type="button"
+                                onClick={() => setActivePayItemId(null)}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="submit"
+                                form="pay-items-form"
+                                disabled={isPayingItems}
+                              >
+                                {isPayingItems ? (
+                                  <>
+                                    <Spinner />
+                                    Paying item
+                                  </>
+                                ) : (
+                                  "Mark paid"
+                                )}
+                              </Button>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </TableCell>
                     </TableRow>
                   );

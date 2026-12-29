@@ -28,6 +28,9 @@ const phoneNumber = z.preprocess(
       }),
   ),
 );
+
+const idSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid MongoDB ObjectId");
+
 const itemName = z
   .string()
   .min(1, { message: "Item name is required" })
@@ -61,4 +64,9 @@ export const updateItemSchema = z.object({
   itemName,
   itemPrice,
   itemQuantity,
+});
+
+export const payItemsSchema = z.object({
+  itemIds: z.array(idSchema).min(1, "At least one item ID is required"),
+  datePaid: dateTaken,
 });

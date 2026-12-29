@@ -104,7 +104,6 @@ const AddDebtModal = ({ onClose, debtorName, debtorId }) => {
                       selected={field.value ? new Date(field.value) : null}
                       //convert date back to ISO string
                       onChange={(date) => {
-                        console.log("date", date);
                         field.onChange(date ? date.toISOString() : "");
                       }}
                       dateFormat="yyyy-MM-dd h:mm aa"

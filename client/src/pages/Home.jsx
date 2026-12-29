@@ -31,6 +31,7 @@ import DebtorInfoSkeleton from "@/components/customers/DebtorInfoSkeleton.jsx";
 import DebtorCardSkeleton from "@/components/customers/DebtorCardSkeleton.jsx";
 import { formatCurrency } from "@/utils/formatCurrency.js";
 import EditItemModal from "@/components/customers/EditItemModal.jsx";
+import PayItemModal from "@/components/customers/PayItemModal.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -42,6 +43,8 @@ export function Home() {
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState({});
   const [selectedTab, setSelectedTab] = useState({});
+  const [payItemModalOpen, setPayItemModalOpen] = useState(false);
+  const [payItemIds, setPayItemIds] = useState([]);
 
   const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
     useGetAllDebtorsQuery();
@@ -96,6 +99,16 @@ export function Home() {
             onOpenChange={setEditItemModalOpen}
             selectedItem={selectedItem}
             selectedTab={selectedTab}
+          />
+        </div>
+      )}
+
+      {payItemModalOpen && (
+        <div className="flex items-center justify-center">
+          <PayItemModal
+            open={payItemModalOpen}
+            onOpenChange={setPayItemModalOpen}
+            onClose={() => setPayItemModalOpen(false)}
           />
         </div>
       )}
@@ -292,6 +305,10 @@ export function Home() {
                               setEditItemModalOpen(true);
                               setSelectedItem(item);
                               setSelectedTab(tab);
+                            }}
+                            onClickPayItem={() => {
+                              setPayItemModalOpen(true);
+                              //setPayItemIds(itemIs)
                             }}
                           ></DebtCard>
                         );
