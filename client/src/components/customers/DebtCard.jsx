@@ -28,18 +28,22 @@ import { formatCurrency } from "@/utils/formatCurrency.js";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.jsx";
 import { FieldGroup, Field, FieldLabel, FieldError } from "../ui/field.jsx";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { payItemsSchema } from "../../../schemas/customer.schema.js";
+import {
+  payItemsSchema,
+  unpayItemsSchema,
+} from "../../../schemas/customer.schema.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import DatePicker from "react-datepicker";
 import { useState } from "react";
-import { usePayItemsMutation } from "@/openTabApi.js";
+import { usePayItemsMutation, useUnPayItemsMutation } from "@/openTabApi.js";
 import { cn } from "cn";
 import { Spinner } from "../ui/spinner.jsx";
+import { toast } from "../ui/toast.jsx";
+import { Badge } from "@/components/ui/badge";
 
 const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
   const [payAnchor, setPayAnchor] = useState(null);
   const [activePayItemId, setActivePayItemId] = useState(null);
-  const [payItemIds, setPayItemIds] = useState([]);
 
   const payItemForm = useForm({
     resolver: zodResolver(payItemsSchema),
@@ -50,20 +54,49 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
     mode: "onSubmit",
   });
 
+  const unPayItemsForm = useForm({
+    resolver: zodResolver(unpayItemsSchema),
+    defaultValues: {
+      itemIds: [],
+    },
+    mode: "onSubmit",
+  });
+
   const errors = payItemForm.formState.errors;
 
   const [payItems, { isLoading: isPayingItems }] = usePayItemsMutation();
+  const [unpayItems, { isLoading: isUnpayingItems }] = useUnPayItemsMutation();
 
-  const { append } = useFieldArray({
+  const { append: appendPayItemForm } = useFieldArray({
     control: payItemForm.control,
     name: "itemIds",
   });
 
-  const onSubmit = async (payItemFormData) => {
+  const { append: appendUnpayItemForm } = useFieldArray({
+    control: unPayItemsForm.control,
+    name: "itemIds",
+  });
+
+  const onSubmitPayItems = async (payItemFormData) => {
     console.log(payItemFormData);
     await payItems({ tabId: tab._id, itemData: payItemFormData });
     payItemForm.reset();
+    toast.add({
+      title: "Item paid successfully",
+      type: "success",
+    });
   };
+
+  const onSubmitUnpayItems = async (unpayItemFormData) => {
+    console.log(unpayItemFormData);
+    await unpayItems({ tabId: tab._id, itemData: unpayItemFormData });
+    unPayItemsForm.reset();
+    toast.add({
+      title: "Item unpaid successfully",
+      type: "success",
+    });
+  };
+
   return (
     <Card className="w-full p-0 shrink-0">
       <CardContent className="p-0">
@@ -101,7 +134,8 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
             <Table className="px-7">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-semibold">Product</TableHead>
+                  <TableHead className="font-semibold pr-0">Product</TableHead>
+                  <TableHead></TableHead>
                   <TableHead className="font-semibold">Quantity</TableHead>
                   <TableHead className="font-semibold">Price</TableHead>
                   <TableHead className="font-semibold text-right">
@@ -117,6 +151,13 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
                       <TableCell className="font-medium">
                         {item.itemName}
                       </TableCell>
+                      <TableCell className="px-0 w-fit">
+                        {item.itemPaid && (
+                          <Badge variant="outline" className="border border-green-500 text-green-700">
+                            Paid
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell>{item.itemQuantity}</TableCell>
                       <TableCell>{formatCurrency(item.itemPrice)}</TableCell>
                       <TableCell className="text-right">
@@ -125,7 +166,7 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
                       <TableCell className="text-right">
                         <Popover
                           // the popover is open as long as the selected itemId is the itemId whose pay item menu was clicked
-                          open={activePayItemId === item._id}
+                          open={activePayItemId === item._id && !item.itemPaid}
                           onOpenChange={(open) =>
                             setActivePayItemId(open ? item._id : null)
                           }
@@ -163,15 +204,22 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
                                         ? "text-destructive focus:text-destructive focus:bg-destructive/10 hover:text-destructive hover:bg-destructive/10"
                                         : "text-success-foreground focus:text-success-foreground hover:text-success-foreground hover:bg-accent",
                                     )}
-                                    onClick={(event) => {
+                                    onClick={async (event) => {
                                       const rect =
                                         event.currentTarget.getBoundingClientRect();
                                       setPayAnchor({
                                         getBoundingClientRect: () => rect,
                                       });
-                                      append(item._id);
+
+                                      if (item.itemPaid) {
+                                        appendUnpayItemForm(item._id);
+                                        await unPayItemsForm.handleSubmit(
+                                          onSubmitUnpayItems,
+                                        )();
+                                      } else {
+                                        appendPayItemForm(item._id);
+                                      }
                                     }}
-                                    //variant="destructive"
                                   >
                                     {item.itemPaid
                                       ? "Mark as unpaid"
@@ -193,79 +241,89 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
                             align="start"
                             sideOffset={-80}
                           >
-                            <form
-                              id="pay-items-form"
-                              onSubmit={payItemForm.handleSubmit(onSubmit)}
-                            >
-                              <FieldGroup>
-                                <Controller
-                                  name="datePaid"
-                                  control={payItemForm.control}
-                                  render={({ field, fieldState }) => (
-                                    <Field data-invalid={fieldState.invalid}>
-                                      <FieldLabel htmlFor="date-paid">
-                                        Date paid
-                                      </FieldLabel>
-                                      <span>Select when the debt was paid</span>
-                                      <DatePicker
-                                        preventOpenOnFocus
-                                        placeholderText="Select date"
-                                        showIcon
-                                        toggleCalendarOnIconClick
-                                        // convert date to date object
-                                        selected={
-                                          field.value
-                                            ? new Date(field.value)
-                                            : null
-                                        }
-                                        //convert date back to ISO string
-                                        onChange={(date) => {
-                                          field.onChange(
-                                            date ? date.toISOString() : "",
-                                          );
-                                        }}
-                                        dateFormat="yyyy-MM-dd h:mm aa"
-                                        className="border border-border rounded-lg"
-                                        maxDate={new Date()}
-                                        showYearDropdown
-                                        scrollableYearDropdown
-                                        showTimeInput
-                                        timeInputLabel="Time:"
-                                      />
-                                      {errors.dateTaken && (
-                                        <FieldError>
-                                          Enter a valid date
-                                        </FieldError>
-                                      )}
-                                    </Field>
-                                  )}
-                                />
-                              </FieldGroup>
-                            </form>
-
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => setActivePayItemId(null)}
-                              >
-                                Cancel
-                              </Button>
-                              <Button
-                                type="submit"
-                                form="pay-items-form"
-                                disabled={isPayingItems}
-                              >
-                                {isPayingItems ? (
-                                  <>
-                                    <Spinner />
-                                    Paying item
-                                  </>
-                                ) : (
-                                  "Mark paid"
+                            {!item.itemPaid && (
+                              <form
+                                id="pay-items-form"
+                                onSubmit={payItemForm.handleSubmit(
+                                  onSubmitPayItems,
                                 )}
-                              </Button>
-                            </div>
+                              >
+                                <FieldGroup>
+                                  <Controller
+                                    name="datePaid"
+                                    control={payItemForm.control}
+                                    render={({ field, fieldState }) => (
+                                      <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel htmlFor="date-paid">
+                                          Date paid
+                                        </FieldLabel>
+                                        <span>
+                                          Select when the debt was paid
+                                        </span>
+                                        <DatePicker
+                                          preventOpenOnFocus
+                                          placeholderText="Select date"
+                                          showIcon
+                                          toggleCalendarOnIconClick
+                                          // convert date to date object
+                                          selected={
+                                            field.value
+                                              ? new Date(field.value)
+                                              : null
+                                          }
+                                          //convert date back to ISO string
+                                          onChange={(date) => {
+                                            field.onChange(
+                                              date ? date.toISOString() : "",
+                                            );
+                                          }}
+                                          dateFormat="yyyy-MM-dd h:mm aa"
+                                          className="border border-border rounded-lg"
+                                          maxDate={new Date()}
+                                          showYearDropdown
+                                          scrollableYearDropdown
+                                          showTimeInput
+                                          timeInputLabel="Time:"
+                                        />
+                                        {errors.dateTaken && (
+                                          <FieldError>
+                                            Enter a valid date
+                                          </FieldError>
+                                        )}
+                                      </Field>
+                                    )}
+                                  />
+                                </FieldGroup>
+                              </form>
+                            )}
+
+                            {!item.itemPaid && (
+                              <div className="flex gap-2 justify-end">
+                                <Button
+                                  variant="outline"
+                                  type="button"
+                                  onClick={() => setActivePayItemId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                                {!item.itemPaid && (
+                                  <Button
+                                    type="submit"
+                                    form="pay-items-form"
+                                    disabled={isPayingItems}
+                                  >
+                                    {isPayingItems ? (
+                                      <>
+                                        <Spinner />
+                                        Paying item
+                                      </>
+                                    ) : (
+                                      "Mark paid"
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            )}
                           </PopoverContent>
                         </Popover>
                       </TableCell>
@@ -275,7 +333,7 @@ const DebtCard = ({ tab, onClickEditItem, onClickPayItem }) => {
               </TableBody>
               <TableFooter className="bg-accent/80">
                 <TableRow>
-                  <TableCell colSpan={3} className="font-semibold">
+                  <TableCell colSpan={4} className="font-semibold">
                     Total
                   </TableCell>
                   <TableCell className="text-right font-semibold ">

@@ -263,7 +263,7 @@ export function Home() {
                     {/*CUSTOMER STATS/DETAILS*/}
                     <div className="flex justify-between items-center pb-2 pr-3">
                       {/*NAME */}
-                      <span className="text-xl font-semibold">
+                      <span className="text-2xl font-semibold">
                         {debtorProfile.name}
                       </span>
                     </div>

@@ -70,3 +70,7 @@ export const payItemsSchema = z.object({
   itemIds: z.array(idSchema).min(1, "At least one item ID is required"),
   datePaid: dateTaken,
 });
+
+export const unpayItemsSchema = z.object({
+  itemIds: z.array(idSchema).min(1, "At least one item ID is required"),
+});
