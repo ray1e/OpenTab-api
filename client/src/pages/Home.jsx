@@ -1,12 +1,11 @@
 import { Button } from "@/components/ui/button.jsx";
 import CustomerCard from "@/components/customers/CustomerCard.jsx";
-import { mockDebtProfilesResponse } from "@/data/mockDebtProfiles.js";
+
 import { Plus, Menu } from "lucide-react";
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card.jsx";
+
 import { Input } from "@/components/ui/input.jsx";
 import { Search } from "lucide-react";
-import { Field, FieldLabel } from "@/components/ui/field.jsx";
 import { cn } from "cn";
 import {
   Select,
@@ -16,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import DebtCard from "@/components/customers/DebtCard.jsx";
 import Tab from "@/components/customers/Tab.jsx";
 import AddCustomerModal from "@/components/customers/AddCustomerModal.jsx";
@@ -31,7 +29,6 @@ import DebtorInfoSkeleton from "@/components/customers/DebtorInfoSkeleton.jsx";
 import DebtorCardSkeleton from "@/components/customers/DebtorCardSkeleton.jsx";
 import { formatCurrency } from "@/utils/formatCurrency.js";
 import EditItemModal from "@/components/customers/EditItemModal.jsx";
-import PayItemModal from "@/components/customers/PayItemModal.jsx";
 
 export function Home() {
   const [customerFilter, setCustomerFilter] = useState("All");
@@ -43,9 +40,6 @@ export function Home() {
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState({});
   const [selectedTab, setSelectedTab] = useState({});
-  const [payItemModalOpen, setPayItemModalOpen] = useState(false);
-  const [payItemIds, setPayItemIds] = useState([]);
-
   const { data: getDebtorListResponse, isLoading: isGetAllDebtorsLoading } =
     useGetAllDebtorsQuery();
   const debtorList = getDebtorListResponse?.debtorProfiles ?? [];
@@ -68,6 +62,7 @@ export function Home() {
   ];
 
   const handleTabClick = (label) => setCustomerFilter(label);
+  console.log("selectedItem", selectedItem);
 
   return (
     <div className="h-dvh flex flex-col overflow-hidden">
@@ -103,7 +98,7 @@ export function Home() {
         </div>
       )}
 
-      {payItemModalOpen && (
+      {/* {payItemModalOpen && (
         <div className="flex items-center justify-center">
           <PayItemModal
             open={payItemModalOpen}
@@ -111,7 +106,7 @@ export function Home() {
             onClose={() => setPayItemModalOpen(false)}
           />
         </div>
-      )}
+      )} */}
 
       {/*TOP BAR */}
       <div className="md:bg-accent/40 pl-3 py-2 flex gap-3 items-center justify-start w-full border-b border-primary">
@@ -301,15 +296,14 @@ export function Home() {
                           <DebtCard
                             tab={tab}
                             key={tab._id}
-                            onClickEditItem={({ item, tab }) => {
+                            onEditItem={({ item, tab }) => {
                               setEditItemModalOpen(true);
                               setSelectedItem(item);
                               setSelectedTab(tab);
                             }}
-                            onClickPayItem={() => {
+                            /* onPayItem={() => {
                               setPayItemModalOpen(true);
-                              //setPayItemIds(itemIs)
-                            }}
+                            }} */
                           ></DebtCard>
                         );
                       })}

@@ -48,6 +48,7 @@ function EditItemModal({
   const { dirtyFields, isDirty } = updateItemForm.formState;
 
   const formErrors = updateItemForm.formState.errors;
+  
 
   const onSubmit = async (formData) => {
     //checks for fields that have changed

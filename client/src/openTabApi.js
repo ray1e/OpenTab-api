@@ -90,6 +90,15 @@ export const openTabApi = createApi({
       transformResponse: (response, error, args) => response.data,
       invalidatesTags: [{ type: "Debtor" }, { type: "Tab" }],
     }),
+
+    deleteItem: build.mutation({
+      query: ({ tabId, itemId }) => ({
+        url: `tabs/${tabId}/items/${itemId}`,
+        method: "DELETE",
+      }),
+      transformResponse: (response, error, args) => response.data,
+      invalidatesTags: [{ type: "Debtor" }, { type: "Tab" }],
+    }),
   }),
 });
 
@@ -102,4 +111,5 @@ export const {
   useUpdateItemMutation,
   usePayItemsMutation,
   useUnPayItemsMutation,
+  useDeleteItemMutation,
 } = openTabApi;
