@@ -6,5 +6,5 @@ export const formatDate = (date) => {
     }
     const parsedDate = parseJSON(date)
     console.log("parsedDate", parsedDate)
-    return format(new Date(parsedDate), "do MMMM yyyy")
+    return format(new Date(parsedDate), "do MMM yyyy")
 }
